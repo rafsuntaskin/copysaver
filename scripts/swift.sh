@@ -27,29 +27,8 @@ esac
 
 testing_options=()
 if [ "$action" = test ]; then
-    testing_frameworks="$DEVELOPER_DIR/Library/Developer/Frameworks"
-    if [ ! -d "$testing_frameworks/Testing.framework" ]; then
-        testing_frameworks="$DEVELOPER_DIR/Platforms/MacOSX.platform/Developer/Library/Frameworks"
-    fi
-    if [ ! -d "$testing_frameworks/Testing.framework" ]; then
-        echo 'Swift Testing.framework is missing from the selected developer tools.' >&2
-        exit 69
-    fi
-    testing_support=""
-    for candidate in "$testing_frameworks/../usr/lib" "$testing_frameworks/../../usr/lib" "$DEVELOPER_DIR/usr/lib"; do
-        if [ -f "$candidate/lib_TestingInterop.dylib" ]; then
-            testing_support="$candidate"
-            break
-        fi
-    done
-    if [ -z "$testing_support" ]; then
-        echo 'lib_TestingInterop.dylib is missing from the selected developer tools.' >&2
-        exit 69
-    fi
-    testing_options=(-Xswiftc -F -Xswiftc "$testing_frameworks"
-        -Xlinker -F -Xlinker "$testing_frameworks"
-        -Xlinker -rpath -Xlinker "$testing_frameworks"
-        -Xlinker -rpath -Xlinker "$testing_support")
+    source "$project_root/scripts/swift-testing-paths.sh"
+    copysaver_testing_options "$DEVELOPER_DIR"
 fi
 
 exec "$swift_bin" "$action" \
