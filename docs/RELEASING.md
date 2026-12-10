@@ -4,13 +4,15 @@ This procedure distributes the automatic login-Keychain app without an Apple-iss
 
 ## Source and version
 
-Create a focused release branch, preserve personal Xcode edits, update `release.json`, app/widget version and beta labels, the changelog, and `docs/releases/<tag>.md` together. Run `make check` to catch version/tag drift. Review the source and keep the exact artifact commit reachable. Do not rewrite source/tag history or replace a published asset.
+Create a focused release-preparation branch from `develop`, preserve personal Xcode edits, and update `release.json`, app/widget version and beta labels, the changelog, and `docs/releases/<tag>.md` together. Open its PR against `develop`; all ordinary changes, including urgent fixes, integrate there first. Run `make check` to catch version/tag drift. Review the source and keep the exact artifact commit reachable. Do not rewrite source/tag history or replace a published asset.
+
+When the intended release is ready in `develop`, obtain explicit release-promotion authorization and open `gh pr create --base main --head develop`. `main` is protected and reserved for these promotions. Required CI and the branch-policy check must pass; review the complete release diff and resolve conversations. Merge using a merge commit to retain exact source ancestry. Do not squash/rebase a promotion, directly push to `main`, or use a bypass. After promotion, `develop` should include the release merge commit before subsequent work; bring it back through a reviewed maintenance PR to `develop` rather than rewriting either branch.
 
 `v0.1.5-beta.1` uses app/widget 0.1.5 (8), Beta 1. It preserves the existing community bundle identity, encrypted database/envelope format and Keychain namespace. No protected-library migration is included.
 
 ## Build locally
 
-From a reviewed **clean** checkout with full Xcode:
+For distributable releases, use the promoted **clean** `main` revision with full Xcode:
 
 ```sh
 make verify
@@ -26,11 +28,11 @@ Preserve an existing `.build/community/CopySaver-community.dmg` before rebuildin
 
 After source integration/review, manually run **Community beta release** from `main` using the exact tag in `release.json`. The workflow verifies source and universal Debug builds on Apple silicon/Intel runners, then packages/audits on macOS and uploads the bundle. GitHub's token has release-write permission only in the packaging job. The workflow creates a **draft prerelease** and never publishes it, changes repository visibility or replaces an existing release.
 
-Hosted execution is a separate acceptance gate. Existing repository runs have failed at startup before any jobs; the workflow must not be advertised as proven until an actual run completes. Local compilation/tests do not establish Intel execution, clean-Mac installation, VoiceOver or widget discovery.
+Source-verification CI passes on Apple silicon and Intel in [run 48482837812](https://github.com/rafsuntaskin/copysaver/actions/runs/48482837812), including Swift tests and universal native Debug builds. The manual release-packaging workflow remains a separate unverified gate. Source CI does not establish clean-Mac installation, VoiceOver or widget discovery.
 
 ## Create a local-build draft
 
-The user must authorize pushing source/release work. Push the reviewed branch so the exact `SOURCE_REVISION.txt` commit is available in the intended GitHub repository, then run:
+The user must authorize pushing source/release work. Verify that the exact `SOURCE_REVISION.txt` commit has been promoted to `main` in the intended GitHub repository, then run:
 
 ```sh
 bash scripts/draft-community-release.sh
@@ -50,7 +52,7 @@ This verifies exact filenames, no links/extra files, checksums, manifest identit
 
 Before publishing:
 
-- Review/integrate the source PR. Keep stable FUNC/SEC/REL gates unchecked where pending; the notes must disclose beta limitations.
+- Review/integrate normal source PRs into `develop`, then explicitly review/promote `develop` into protected `main`. Keep stable FUNC/SEC/REL gates unchecked where pending; the notes must disclose beta limitations.
 - Decide whether to make the existing private repository public. That exposes its committed source/history and release assets; a draft in a private repository is not a public download. Do not change visibility without explicit approval.
 - Enable GitHub private vulnerability reporting once available and verify it through the API/UI. Update SECURITY.md accurately. No security email or response-time promise is invented.
 - Verify draft title, prerelease status, exact target revision and all downloaded assets. Attach the complete distribution directory; do not upload development apps, vaults, credentials or local logs.
