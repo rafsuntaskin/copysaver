@@ -115,6 +115,8 @@ The community beta and its [download/provenance assets](https://github.com/rafsu
 
 ### Recent progress
 
+- **2026-12-10, DEMO-01 / DOC-01:** Embed the existing animated GIF directly in the README feature tour, replacing its static poster and removing the collapsed duplicate. Video, captions and transcript links remain available; media bytes and app/security tests are unchanged. `make check` passes 60 project objects, 97 unique task IDs and 166 local links; whitespace checks pass. Next: review/merge the same documentation PR against develop.
+
 - **2026-12-10, DOC-01:** Replaced the long root planning log with current requirements and stable checklists; preserved the full snapshot and historical evidence under docs/archive. Added a documentation index and architecture map, clarified community versus protected build paths, moved product/design context under docs, and archived unselected design history. `make check`, link/ID/status comparisons, archive-preservation and unchanged-runtime/test/media checks pass. No app, build script, workflow or security test changed. Next: review/merge the documentation-only PR against develop; remaining native/release gates stay pending.
 
 ## Current product requirements

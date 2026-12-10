@@ -8,18 +8,11 @@ A macOS-first, open source clipboard history and named-snippet utility designed 
 
 ## See it in action
 
-[![Watch the CopySaver feature tour: History, Focus mode, snippets and website previews](docs/media/poster.png)](docs/media/copysaver-demo.mp4)
+![Animated CopySaver tour showing history capture and search, Focus mode, named snippets, concealed sensitive text, website and JSON previews, and privacy settings](docs/media/copysaver-demo.gif)
 
 [Watch the 42-second video](docs/media/copysaver-demo.mp4) · [Read the transcript](docs/media/transcript.md) · [Captions](docs/media/copysaver-demo.vtt)
 
 Scripted native views with fictional data. No audio; website metadata is a demo fixture.
-
-<details>
-<summary>Play the animated preview</summary>
-
-![Animated CopySaver tour showing history capture and search, Focus mode, named snippets, concealed sensitive text, website and JSON previews, and privacy settings](docs/media/copysaver-demo.gif)
-
-</details>
 
 ## Install and use
 
