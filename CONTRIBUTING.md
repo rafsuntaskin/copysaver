@@ -11,14 +11,16 @@ The repository contains core/platform/desktop Swift libraries and tests, a runna
 Use a lightweight branch-and-review workflow:
 
 1. Check the current branch, working tree, and relevant diffs. Preserve other people's changes.
-2. Create a focused branch from `main`. When a remote exists, fetch it and use the current integration baseline; update a clean local `main` with a fast-forward-only pull rather than an implicit merge.
+2. Create a focused branch from `develop`, the default integration branch. Fetch the remote and update a clean local `develop` with a fast-forward-only pull rather than an implicit merge.
 3. Implement one coherent concern, with relevant tests and spec progress updates.
 4. Review and validate the staged change, then commit.
-5. When a remote is configured, push only with authorization and open a pull request. Use the PR template and link checklist IDs.
+5. When a remote is configured, push only with authorization and open a pull request explicitly targeting `develop` (`gh pr create --base develop`). Use the PR template and link checklist IDs.
 6. Integrate after review and passing applicable checks. Prefer squash merge for a multi-commit feature; a reviewed single-commit branch may be fast-forwarded. Do not create merge commits just to keep a branch current. Never rewrite a shared branch or force-push without explicit agreement.
 7. Delete a feature branch only after its work is integrated and the branch is no longer needed.
 
-If required foundation work is not yet integrated, use an explicitly documented stacked branch from that dependency instead of silently merging it into `main` or dropping its files. The initial `feat/vault-foundation` branch is based on `docs/project-foundation` at `11caee9`; review/integrate the planning baseline before its dependent feature work. `feat/native-app` is stacked on `feat/vault-foundation` at `06359fe`. Review/integrate planning, vault, then native app, without silently merging into `main`.
+If prerequisite work is not yet integrated, use an explicitly documented stacked branch from that dependency. Record its base and integration order; normal PRs still target `develop`. The original planning/vault/native stack and previous `main` integrations are historical; the December 10, 2026 branch policy supersedes that integration workflow.
+
+`main` is reserved for releases. After the intended changes and version/notes have been reviewed into `develop`, open an explicitly authorized promotion PR with `--base main --head develop`. Use a merge commit to preserve shared ancestry and exact tested revisions. Do not squash or rebase release promotions. A main ruleset requires a PR, passing Apple silicon/Intel CI and the PR branch-policy check, resolved review conversations, and up-to-date source. Force pushes, deletion and direct pushes are blocked, with no bypass actors. The branch-policy check accepts only this repository's `develop` as a release source. With one maintainer, a second-person approval is not required by GitHub; the maintainer still reviews and merges deliberately. GitHub’s extra-approval safeguard for unattributed changes remains enabled. Normal branches never target `main`, including urgent fixes.
 
 Examples of branch names:
 
