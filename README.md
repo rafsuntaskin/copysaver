@@ -47,26 +47,27 @@ Core capture, search, copy and storage work offline, without an account, server 
 
 Community vault keys use the default login Keychain's calling-app ACL. Copied database files alone cannot reveal the contents; a compromised unlocked account or decryptable Keychain is outside this protection. No app-exclusivity or device-only guarantee is claimed for this profile. Portable backup/recovery is not included in v0.1, so keep another copy of important information. See [community installation/privacy notes](docs/COMMUNITY.txt) and [spec section 7](spec.md#7-security-model).
 
-## Design
+## Build from source
 
-[Native library](designs/01-native-library.png) is the approved full window; [Focus panel](designs/02-focus-panel.png) is the approved quick-access view. The approved [Layered C icon](designs/icons/README.md) is used for the app and Library header. See [design notes](designs/README.md).
-
-## Development
-
-Start with [development setup](docs/development.md), [contribution workflow](CONTRIBUTING.md), and [repository agent instructions](AGENTS.md). The standalone Swift toolchain can build and test the core without modifying the system Xcode installation:
+Use macOS with Swift 6 developer tools, Python 3 and Make. The community development app needs no Apple account or certificate:
 
 ```sh
-make build
-make test
-make preview
+git clone --branch develop https://github.com/rafsuntaskin/copysaver.git
+cd copysaver
+make app
+open .build/CopySaverDev.app
 ```
 
-The preview opens the approved three-column library with synthetic samples. Use the sidebar’s Focus mode action to inspect the compact panel. Preview mode never creates a vault, accesses Keychain, or copies to the system clipboard.
+This app uses its own development library. Allow clipboard access where macOS asks, then copy new fictional text. `make preview` instead opens sample-only UI without clipboard or Keychain access. Run `make verify` for source/test verification. Full Xcode is needed for the native widget build and universal DMG.
 
-The dependency-free Swift package includes AES-GCM encrypted SQLite storage, Keychain adapters, and SwiftUI/AppKit views. Automated tests use synthetic data and injected OS boundaries. `make app` builds an ad-hoc community development app at `.build/CopySaverDev.app`, with a separate identity/vault from the older protected Xcode build. `make preview` still uses fictional in-memory samples without capture or Keychain access. `make community-dmg` builds a universal app and embedded launcher widget from a reviewed clean checkout, with no Apple signing key or notarization. macOS may require first-run/update approval; actual widget discovery and clean-Mac release testing remain pending. The versioned beta bundle and draft workflow are documented in [releasing](docs/RELEASING.md). See [development setup](docs/development.md), [community release validation](docs/release-checklist.md#community-dmg), [native evidence](docs/native-integration.md), and the [vault format](docs/vault-format.md).
+The shared Xcode scheme retains a separate protected compatibility profile. Use the community route above for ordinary contributions. See [development setup](docs/development.md) and the [architecture map](docs/architecture.md).
+
+## Documentation
+
+Start with the [documentation index](docs/README.md). It links installation, troubleshooting, current requirements, contribution/release procedures, technical references and design guidance. Historical planning and reference-Mac evidence are archived separately from current setup instructions.
 
 ## Contributing and security
 
-Use focused branches, Conventional Commits, and the spec checklist to track verified progress. See [CONTRIBUTING.md](CONTRIBUTING.md). Never attach real clipboard content, vaults, or credentials to issues. See [SECURITY.md](SECURITY.md) for the current reporting policy.
+Open focused PRs against `develop`; `main` is reserved for reviewed releases. See [CONTRIBUTING.md](CONTRIBUTING.md). Never attach real clipboard content, vaults, or credentials to issues. See [SECURITY.md](SECURITY.md) for the current reporting policy.
 
 Licensed under [MIT](LICENSE).

@@ -53,7 +53,7 @@ This verifies exact filenames, no links/extra files, checksums, manifest identit
 Before publishing:
 
 - Review/integrate normal source PRs into `develop`, then explicitly review/promote `develop` into protected `main`. Keep stable FUNC/SEC/REL gates unchecked where pending; the notes must disclose beta limitations.
-- Decide whether to make the existing private repository public. That exposes its committed source/history and release assets; a draft in a private repository is not a public download. Do not change visibility without explicit approval.
+- Confirm that the intended release is publicly downloadable and private vulnerability reporting is enabled. Repository visibility changes still require explicit approval.
 - Enable GitHub private vulnerability reporting once available and verify it through the API/UI. Update SECURITY.md accurately. No security email or response-time promise is invented.
 - Verify draft title, prerelease status, exact target revision and all downloaded assets. Attach the complete distribution directory; do not upload development apps, vaults, credentials or local logs.
 - Publish as a **prerelease**, not Latest/stable. Record the release URL/tag/source/asset verification in spec.md. For corrections, publish a new version/tag instead of replacing distributed binaries.

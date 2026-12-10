@@ -1,6 +1,6 @@
 # Product
 
-This context records the approved specification and concepts 1/2 selected by the user. It does not reopen product discovery or replace the delivery checklist in spec.md.
+This context records the approved specification and concepts 1/2 selected by the user. It does not reopen product discovery or replace the delivery checklist in [spec.md](../spec.md).
 
 ## Register
 
@@ -32,4 +32,4 @@ Decorative dashboards, card grids, neon accents, ornamental glass, oversized hea
 
 ## Accessibility & Inclusion
 
-Keyboard-only workflows, VoiceOver, increased contrast, reduced motion, resizable windows, and native light/dark appearance are requirements. Never rely on color alone or expose masked bodies through accessibility text. Detailed validation remains tracked separately in spec.md.
+Keyboard-only workflows, VoiceOver, increased contrast, reduced motion, resizable windows, and native light/dark appearance are requirements. Never rely on color alone or expose masked bodies through accessibility text. Detailed validation remains tracked separately in [spec.md](../spec.md).

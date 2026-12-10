@@ -1,6 +1,6 @@
 # CopySaver design baseline
 
-Source: approved concepts 1 and 2 in designs/README.md and spec sections 4 and 9. This is a native SwiftUI/AppKit product, not a web interface.
+Source: approved concepts 1 and 2 in the [selected references](../designs/README.md) and [current requirements](../spec.md). This is a native SwiftUI/AppKit product, not a web interface.
 
 ## Scene and theme
 
@@ -47,7 +47,7 @@ The approved generic launcher requirement is carried into native WidgetKit: smal
 
 ## App icon
 
-Use the approved Layered C: graphite tile, cobalt outer C and silver inner C, subtly offset like saved copies. Source and native packaging notes are in designs/icons/README.md. The icon is bundled for Finder/Dock and used in the Library header; navigation and menu bar retain semantic template symbols.
+Use the approved Layered C: graphite tile, cobalt outer C and silver inner C, subtly offset like saved copies. Source and native packaging notes are in the [icon reference](../designs/icons/README.md). The icon is bundled for Finder/Dock and used in the Library header; navigation and menu bar retain semantic template symbols.
 
 ## Content previews
 
