@@ -41,7 +41,7 @@ Targeted commands use the same wrapper:
 
 Tests are top-level Swift Testing functions; use a test function name or matching expression, such as `wrongKey`, when filtering.
 
-The wrapper respects an explicit `DEVELOPER_DIR`; otherwise it prefers installed Command Line Tools and falls back to the active developer directory. It discovers the SDK, compiler, bundled Testing framework, and test interoperability library from the selected tools. Build/cache paths stay under ignored `.build/`. Test framework/search paths are process/build-local; there are no global developer-path changes or disabled SwiftPM sandbox flags.
+The wrapper respects an explicit `DEVELOPER_DIR`; otherwise it prefers installed Command Line Tools and falls back to the active developer directory. It discovers the SDK, compiler and bundled Testing framework from the selected tools. `scripts/swift-testing-paths.sh` inspects the framework’s Mach-O dependencies with `otool`: older Testing distributions work without a separate `lib_TestingInterop.dylib`; a framework that links that library must have it in the selected tools, and its directory is added to the test runtime search path. Missing required frameworks/support libraries remain errors. Build/cache paths stay under ignored `.build/`. Test framework/search paths are process/build-local; there are no global developer-path changes or disabled SwiftPM sandbox flags.
 
 In the restricted coding environment, SwiftPM's own manifest sandbox cannot start inside the outer sandbox. Run the same build/test command with an approved execution environment rather than disabling SwiftPM's sandbox or modifying system components. Ordinary terminal builds do not need a project-specific privilege escalation.
 
@@ -55,6 +55,12 @@ env DEVELOPER_DIR=/Library/Developer/CommandLineTools git --version
 The package has no remote dependencies or `Package.resolved` file yet. Commit a resolved lockfile when application dependencies are introduced. Node.js was used only to generate the checked-in independent OpenSSL fixture; neither building nor running tests requires Node.
 
 For direct compiler troubleshooting, use the SDK at `/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk` and a workspace-local or temporary module cache. Keep generated files ignored. Do not commit absolute machine paths into project build settings; locate developer tools/SDKs through the chosen toolchain in the build entry point.
+
+## CI toolchain compatibility (December 9, 2026)
+
+Billing/startup is no longer the failure seen in [PR #4 run 43359218613](https://github.com/rafsuntaskin/copysaver/actions/runs/43359218613). Both hosted architectures finish compilation, static/distribution checks and 18 probe guards, then the old wrapper exits 69 before test execution because it unconditionally requires `lib_TestingInterop.dylib`. The [runner image inventory](https://github.com/actions/runner-images/blob/macos-15-arm64/20261130.0572/images/macos/macos-15-arm64-Readme.md) lists Command Line Tools 16.4; the wrapper prefers installed CLT over Xcode. Older [Swift Testing source](https://github.com/swiftlang/swift-testing/blob/swift-6.0-RELEASE/Package.swift) does not contain the newer separate interop target.
+
+`python3 scripts/test-swift-testing-paths.py` compiles tiny synthetic Mach-O libraries without running them, then exercises legacy CLT/Xcode layouts without interop, modern layouts and framework-adjacent support, required-library absence, missing frameworks and missing binaries. Eight regressions run as part of `make verify`. They require only the already-required developer compiler and Python standard library, and make no system changes. The fix does not skip Swift tests or change app encryption/signing. Fresh hosted test/native builds on both architectures remain necessary before closing M4-07; local fixtures are not hosted acceptance.
 
 ## Full Xcode integration
 
