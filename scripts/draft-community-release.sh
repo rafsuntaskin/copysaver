@@ -9,8 +9,12 @@ release_repo="$(python3 -c 'import json; print(json.load(open("release.json"))["
 release_label="$(python3 -c 'import json; print(json.load(open("release.json"))["version"] + " " + json.load(open("release.json"))["label"])')"
 release_directory="dist/$release_tag"
 release_revision="$(cat "$release_directory/SOURCE_REVISION.txt")"
-# The target must already be reachable in the intended GitHub repository.
-gh api "repos/$release_repo/commits/$release_revision" --jq .sha > /dev/null
+# The exact source must already be promoted to the protected release branch.
+release_relationship="$(gh api "repos/$release_repo/compare/$release_revision...main" --jq .status)"
+case "$release_relationship" in
+    ahead|identical) ;;
+    *) echo 'Release source must be promoted to main before creating a draft.' >&2; exit 2 ;;
+esac
 if gh release view "$release_tag" --repo "$release_repo" > /dev/null 2>&1; then
     echo 'Release already exists. Do not overwrite reviewed or published assets.' >&2
     exit 2
