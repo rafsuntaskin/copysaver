@@ -824,3 +824,24 @@ private actor SyntheticWebsiteLoader: WebsitePreviewLoading {
     #expect(model.websitePreviewState == .unavailable)
     #expect(await loader.calls == 2)
 }
+
+@MainActor @Test(arguments: [false, true])
+func unifiedCaptureWriteFailurePreservesSettingsAndStopsAdmission(enabled: Bool) async throws {
+    let settings = try VaultSettings(captureEnabled: enabled, manuallyPaused: false)
+    // TestVault uses the protocol's storage-failure updateSettings transport.
+    let vault = TestVault(records: [try VaultRecord(.settings(settings))])
+    let model = DesktopModel(service: vault, clipboard: TestClipboard(), automaticallyOpensVault: true)
+    model.clipboardPermission = .allowed
+    model.start(); await model.finishPendingOperations()
+    var boundaries = 0
+    model.onCaptureBoundary = { boundaries += 1 }
+    model.toggleCapturePause(); await model.finishPendingOperations()
+    #expect(model.settings == settings)
+    #expect(!model.captureConditions.canCapture && !model.storageWritable)
+    #expect(model.errorMessage != nil && model.notice != "Settings saved")
+    #expect(boundaries > 0)
+    model.lock(); await model.finishPendingOperations()
+    model.toggleCapturePause(); await model.finishPendingOperations()
+    #expect(model.phase == .locked && model.records.isEmpty)
+    #expect(await vault.records == [try VaultRecord(.settings(settings))])
+}

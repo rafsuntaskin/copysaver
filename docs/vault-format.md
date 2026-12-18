@@ -61,7 +61,7 @@ Lock invalidates the generation and access token, releases the key reference, an
 
 Returned plaintext models are intentionally in-memory values. A future app layer must clear its models, queries, drafts, and previews on lock and reject stale UI callbacks; the core cannot erase copies held by callers. Swift/CryptoKit memory management does not establish forensic zeroization.
 
-Capture admission is separate from vault authentication. The domain gate requires an unlocked vault, the user's enabled preference, no manual pause, explicit allowed clipboard access, and writable storage. Unlocking never resets the other inputs.
+Capture admission is separate from vault authentication. The domain gate requires an unlocked vault, the user's enabled preference, no manual pause, explicit allowed clipboard access, and writable storage. Unlocking never resets the other inputs. The interface offers one Pause Capture / Resume Capture action. Either legacy `captureEnabled = false` or `manuallyPaused = true` presents as Paused. An explicit action writes `captureEnabled = true` and the chosen `manuallyPaused` value together. Opening or editing unrelated preferences never clears either stop flag; the encrypted settings schema is unchanged.
 
 ## Limits of current verification
 

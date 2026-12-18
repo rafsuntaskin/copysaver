@@ -178,7 +178,7 @@ private actor PipelineKeychain: KeychainTransport {
     #expect(model.settings?.captureEnabled == false)
     pipeline.board.externalCopy("Synthetic old clipboard must not be imported")
     await pipeline.poll(model)
-    model.setCaptureEnabled(true)
+    model.toggleCapturePause()
     await model.finishPendingOperations()
     await pipeline.poll(model)
     #expect(pipeline.board.textReads == 0 && model.items(query: "").isEmpty)
@@ -282,4 +282,76 @@ private actor PipelineKeychain: KeychainTransport {
     try pipeline.checkEncryptedCanaries([saved.name, saved.body, try #require(saved.category)])
     reopened.lock()
     await reopened.finishPendingOperations()
+}
+
+@MainActor @Test(arguments: [false, true])
+func unifiedCaptureResumesEveryLegacyStoppedStateAndPersistsPause(automatic: Bool) async throws {
+    for (enabled, paused) in [(false, false), (false, true), (true, true)] {
+        let pipeline = try ClipboardPipeline(automatic: automatic)
+        defer { try? FileManager.default.removeItem(at: pipeline.url.deletingLastPathComponent()) }
+        await pipeline.create()
+        let now = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
+        let history = try VaultRecord(.history(HistoryItem(text: "Synthetic retained history", firstSeenAt: now, lastSeenAt: now)))
+        let snippet = try VaultRecord(.snippet(Snippet(name: "Synthetic retained snippet", body: "Synthetic reusable body", createdAt: now, updatedAt: now)))
+        _ = try await pipeline.service.save(history)
+        _ = try await pipeline.service.save(snippet)
+        var legacy = try #require(pipeline.model.settings).updating(
+            captureEnabled: enabled, manuallyPaused: paused, excludedBundleIDs: ["org.example.excluded"], websitePreviewsEnabled: false
+        )
+        pipeline.model.saveSettings(legacy)
+        await pipeline.model.finishPendingOperations()
+        #expect(pipeline.model.isCapturePaused && pipeline.model.captureStatus == "Paused")
+        #expect(pipeline.model.captureActionTitle == "Resume Capture")
+        pipeline.board.externalCopy("Synthetic clipboard while stopped")
+        await pipeline.poll(pipeline.model)
+        #expect(pipeline.board.textReads == 0)
+
+        legacy = try legacy.updating(retentionDays: 7)
+        pipeline.model.saveSettings(legacy); await pipeline.model.finishPendingOperations()
+        #expect(pipeline.model.isCapturePaused)
+        pipeline.model.lock(); await pipeline.model.finishPendingOperations()
+        let reopened = DesktopModel(service: DesktopVaultService(url: pipeline.url, keys: pipeline.keys), clipboard: pipeline.output, automaticallyOpensVault: automatic)
+        pipeline.connect(reopened)
+        reopened.start(); await reopened.finishPendingOperations()
+        if !automatic { await reopened.unlock()?.value }
+        #expect(reopened.settings == legacy)
+        #expect(reopened.captureStatus == "Paused" && reopened.isCapturePaused)
+        #expect(reopened.records.contains(history) && reopened.records.contains(snippet))
+        reopened.suspend(for: .sleep); await reopened.finishPendingOperations()
+        reopened.resume(from: .sleep); await reopened.finishPendingOperations()
+        if !automatic { await reopened.unlock()?.value }
+        #expect(reopened.isCapturePaused && !reopened.captureConditions.canCapture)
+
+        reopened.toggleCapturePause(); await reopened.finishPendingOperations()
+        #expect(!reopened.isCapturePaused && reopened.captureActionTitle == "Pause Capture")
+        #expect(reopened.settings == (try legacy.updating(captureEnabled: true, manuallyPaused: false)))
+        // Resume cannot bypass permission or import the clipboard left while stopped.
+        pipeline.board.permission = .denied
+        await pipeline.poll(reopened)
+        #expect(!reopened.captureConditions.canCapture && pipeline.board.textReads == 0)
+        pipeline.board.permission = .allowed
+        await pipeline.poll(reopened)
+        #expect(reopened.captureConditions.canCapture && pipeline.board.textReads == 0)
+        pipeline.board.externalCopy("Synthetic fresh copy after single resume")
+        await pipeline.poll(reopened)
+        #expect(pipeline.board.textReads == 1 && reopened.items(query: "single resume").count == 1)
+        #expect(reopened.items(query: "while stopped").isEmpty)
+
+        reopened.toggleCapturePause(); await reopened.finishPendingOperations()
+        #expect(reopened.isCapturePaused && reopened.captureActionTitle == "Resume Capture")
+        pipeline.board.externalCopy("Synthetic later copy while paused")
+        await pipeline.poll(reopened)
+        #expect(pipeline.board.textReads == 1)
+        reopened.lock(); await reopened.finishPendingOperations()
+        await reopened.unlock()?.value
+        #expect(reopened.isCapturePaused && !reopened.captureConditions.canCapture)
+        #expect(reopened.records.contains(history) && reopened.records.contains(snippet))
+        reopened.section = .snippets
+        reopened.selectRecord(snippet.id)
+        reopened.copySelection(); await reopened.finishPendingOperations()
+        #expect(reopened.notice == "Copied" && reopened.isCapturePaused)
+        #expect(pipeline.board.item?.string(forType: .string) == snippet.content)
+        try pipeline.checkEncryptedCanaries([history.content, snippet.content, "Synthetic fresh copy after single resume"])
+        reopened.lock(); await reopened.finishPendingOperations()
+    }
 }
