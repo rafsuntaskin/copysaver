@@ -26,7 +26,7 @@ Each named file should report `OK`. Do not install if a checksum fails. Hashes e
 - New libraries keep future copies automatically after OS approval. Existing clipboard content is skipped.
 - Option-Command-V opens Focus mode. Search, use arrow keys, press Return to copy, then paste with Command-V. No Accessibility permission is required for copying.
 - Create a named snippet for reusable text. Sensitive hides body previews/search; it does not add authentication inside an open community library.
-- Pause stops capture. Hide and pause clears the interface and stays paused until explicit reopening. Saved pause/disable choices persist.
+- Pause Capture stops new captures until Resume Capture, including after sleep and restart. Hide and pause also clears the interface until explicit reopening. Earlier History off choices appear as Paused and use the same Resume Capture action.
 - Website previews load only for the selected non-sensitive HTTPS link in the active Library. Sites/image hosts receive your IP and URL. Disable this in Settings → Privacy & Storage.
 
 ## Data and removal

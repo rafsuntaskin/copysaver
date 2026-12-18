@@ -291,3 +291,23 @@ func websitePreviewLoadsAutomaticallyWhenDetailAppears() async throws {
     model.lock(); await model.finishPendingOperations()
     #expect(model.websitePreviewState == .idle)
 }
+
+@MainActor @Test(.enabled(if: ProcessInfo.processInfo.environment["COPY_SAVER_RENDER_UI"] == "1"))
+func renderUnifiedCaptureControls() async throws {
+    let directory = URL(filePath: FileManager.default.currentDirectoryPath).appendingPathComponent(".build/ui-review")
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    for (state, enabled, paused) in [("capturing", true, false), ("paused", true, true), ("legacy-off", false, false)] {
+        let settings = try VaultRecord(.settings(VaultSettings(captureEnabled: enabled, manuallyPaused: paused)))
+        let model = DesktopModel(service: RenderVault([settings]), clipboard: nil, automaticallyOpensVault: true)
+        model.clipboardPermission = .allowed
+        model.start(); await model.finishPendingOperations()
+        for scheme in [ColorScheme.light, .dark] {
+            let appearance = scheme == .light ? "light" : "dark"
+            model.navigate(to: .settings)
+            try render(LibraryView(model: model, applicationSuggestions: []), scheme: scheme, size: NSSize(width: 1040, height: 1000), to: directory.appendingPathComponent("capture-settings-\(state)-\(appearance).png"))
+            model.navigate(to: .history)
+            try render(LibraryView(model: model), scheme: scheme, size: NSSize(width: 1040, height: 680), to: directory.appendingPathComponent("capture-empty-\(state)-\(appearance).png"))
+        }
+        model.lock(); await model.finishPendingOperations()
+    }
+}

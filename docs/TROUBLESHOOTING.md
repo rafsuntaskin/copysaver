@@ -6,7 +6,7 @@ Confirm that you downloaded from the project's GitHub release and verified the c
 
 ## Clipboard history stays empty
 
-Open the library and check the capture status. Resume capture or enable Keep clipboard history if paused/off. On permission-controlled macOS versions allow CopySaver under Privacy & Security → Paste from Other Apps. Then copy new synthetic text such as `CopySaver test text`. The existing clipboard is skipped on startup/resume. Concealed/generated content, excluded apps, likely secrets and oversized or non-text copies can be skipped deliberately.
+Open the library and check the capture status. Choose Resume Capture if paused, including libraries with an earlier History off choice. On permission-controlled macOS versions allow CopySaver under Privacy & Security → Paste from Other Apps. Then copy new synthetic text such as `CopySaver test text`. The existing clipboard is skipped on startup/resume. Concealed/generated content, excluded apps, likely secrets and oversized or non-text copies can be skipped deliberately.
 
 ## Keychain access fails after an update
 

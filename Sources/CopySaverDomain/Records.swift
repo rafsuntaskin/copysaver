@@ -94,6 +94,9 @@ public struct VaultSettings: Codable, Equatable, Sendable, Identifiable {
     public let websitePreviewsEnabled: Bool
     public let settingsVersion: Int
 
+    /// Preserve both legacy stopped choices without rewriting the encrypted format.
+    public var isCapturePaused: Bool { !captureEnabled || manuallyPaused }
+
     public init(
         id: UUID = UUID(), captureEnabled: Bool = false, manuallyPaused: Bool = false,
         historyCountLimit: Int = 1_000, retentionDays: Int = 30,

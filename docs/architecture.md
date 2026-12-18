@@ -20,7 +20,7 @@ The Xcode project references the local Swift package and embeds the widget exten
 
 ## Protection profiles
 
-The community app selects `CopySaverStorageProfile=automatic` in its built metadata. Development uses `org.copysaver.CopySaver.community.dev` and a separate development library; the public app uses `org.copysaver.CopySaver.community`. A random key in the login Keychain opens automatically at launch/resume when available. Saved pause/disable choices persist. OS Keychain/clipboard approval can still be necessary, including after ad-hoc updates.
+The community app selects `CopySaverStorageProfile=automatic` in its built metadata. Development uses `org.copysaver.CopySaver.community.dev` and a separate development library; the public app uses `org.copysaver.CopySaver.community`. A random key in the login Keychain opens automatically at launch/resume when available. Pause Capture persists until Resume Capture. Legacy History off is treated as paused; one explicit Resume Capture clears both stored stop flags without changing the encrypted format. OS Keychain/clipboard approval can still be necessary, including after ad-hoc updates.
 
 The shared Xcode scheme uses the older protected identity and data-protection Keychain with user presence. It requires suitable Apple development signing/provisioning for real vault access. An unsigned Xcode compilation is useful build evidence but cannot unlock that protected library. The profiles never silently migrate, inspect or delete one another's keys or data. Do not switch profiles as an authentication-error fallback.
 

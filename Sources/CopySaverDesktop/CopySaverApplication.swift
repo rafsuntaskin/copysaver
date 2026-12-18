@@ -221,7 +221,6 @@ public enum CopySaverApplication {
     @objc private func lockVault() { model.lock() }
     @objc private func openSettings() { model.section = .settings; openLibrary() }
     @objc private func quit() { NSApp.terminate(nil) }
-    @objc private func toggleHistory() { model.setCaptureEnabled(!(model.settings?.captureEnabled ?? false)) }
     @objc private func togglePause() { model.toggleCapturePause() }
 
     private func confirmDiscardDraft() -> Bool {
@@ -238,8 +237,7 @@ public enum CopySaverApplication {
         let status = NSMenuItem(title: model.captureStatus, action: nil, keyEquivalent: "")
         menu.addItem(status); menu.addItem(.separator())
         for (title, action) in [("Open Focus Mode", #selector(toggleFocus)), ("Open Library", #selector(openLibrary)),
-                                (model.settings?.captureEnabled == true ? "Disable History" : "Enable History", #selector(toggleHistory)),
-                                (model.settings?.manuallyPaused == true ? "Resume Capture" : "Pause Capture", #selector(togglePause)),
+                                (model.captureActionTitle, #selector(togglePause)),
                                 ("Settings…", #selector(openSettings)), (model.lockActionTitle, #selector(lockVault)), ("Quit CopySaver", #selector(quit))] {
             let entry = NSMenuItem(title: title, action: action, keyEquivalent: title == "Quit CopySaver" ? "q" : "")
             entry.target = self; menu.addItem(entry)
@@ -248,8 +246,7 @@ public enum CopySaverApplication {
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         if menuItem.action == #selector(lockVault) || menuItem.action == #selector(openSettings) { return model.phase == .unlocked }
-        if menuItem.action == #selector(toggleHistory) { return model.phase == .unlocked && !model.isBusy && !model.isPreview }
-        if menuItem.action == #selector(togglePause) { return model.phase == .unlocked && model.settings?.captureEnabled == true && !model.isBusy && !model.isPreview }
+        if menuItem.action == #selector(togglePause) { return model.phase == .unlocked && model.settings != nil && !model.isBusy && !model.isPreview }
         return true
     }
 
