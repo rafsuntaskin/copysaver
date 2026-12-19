@@ -8,7 +8,7 @@ Create a focused release-preparation branch from `develop`, preserve personal Xc
 
 When the intended release is ready in `develop`, obtain explicit release-promotion authorization and open `gh pr create --base main --head develop`. `main` is protected and reserved for these promotions. Required CI and the branch-policy check must pass; review the complete release diff and resolve conversations. Merge using a merge commit to retain exact source ancestry. Do not squash/rebase a promotion, directly push to `main`, or use a bypass. After promotion, `develop` should include the release merge commit before subsequent work; bring it back through a reviewed maintenance PR to `develop` rather than rewriting either branch.
 
-`v0.1.6-beta.1` uses app/widget 0.1.6 (9), Beta 1. The published `v0.1.5-beta.1` assets stay unchanged; the new tag follows version review and main promotion. It preserves the existing community bundle identity, encrypted database/envelope format and Keychain namespace. No protected-library migration is included.
+[`v0.1.6-beta.1`](https://github.com/rafsuntaskin/copysaver/releases/tag/v0.1.6-beta.1) is published with app/widget 0.1.6 (9), Beta 1, from main commit `de05ea7600518682ed8797481f7cf706a2cab08c`. The earlier `v0.1.5-beta.1` tag/assets remain available and unchanged. It preserves the existing community bundle identity, encrypted database/envelope format and Keychain namespace. No protected-library migration is included.
 
 ## Build locally
 

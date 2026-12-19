@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.6 Beta 1 (9) · community release candidate · December 20, 2026
+## 0.1.6 Beta 1 (9) · community beta · December 20, 2026
 
 - Replace Disable/Enable History and the separate pause control with one Pause Capture / Resume Capture action across the menu bar, sidebar, settings and empty state.
 - Preserve legacy History off and paused choices across restart and sleep; resume capture in one action without importing copies made while stopped. Saved history and snippets remain available while paused.
@@ -8,7 +8,7 @@
 - Add an embedded animated feature tour, contributor documentation index and archived historical evidence. Contributions target develop; main is reserved for reviewed release promotions.
 - Preserve the community app identity, Keychain namespace, encrypted settings/vault formats and protected-library separation.
 
-This candidate is ad-hoc signed, without Apple Developer ID signing or notarization. Native clean-Mac, lifecycle, accessibility and widget acceptance remain pending. A tag and downloadable release follow source review and promotion to main.
+Published as [v0.1.6-beta.1](https://github.com/rafsuntaskin/copysaver/releases/tag/v0.1.6-beta.1) from main source `de05ea7`. The beta is ad-hoc signed, without Apple Developer ID signing or notarization. Native clean-Mac, lifecycle, accessibility and widget acceptance remain pending.
 
 ## 0.1.5 Beta 1 (8) · community release candidate · November 12, 2026
 
