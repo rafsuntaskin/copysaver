@@ -9,12 +9,13 @@ script disables Gatekeeper or removes quarantine. Updates may require renewed
 Gatekeeper, clipboard or Keychain approval. Download only from the project release.
 
 The library creates and opens automatically. History starts enabled for a new
-library; use Pause or disable Keep clipboard history to stop it. Where required,
+library; use Pause Capture to stop and Resume Capture to restart. Where required,
 allow clipboard access in macOS settings. Only new copies are captured; existing
 clipboard content is not imported. Capture resumes after sleep without a fresh
-CopySaver authentication prompt when your login Keychain is available. Pausing
-or disabling history is remembered. Hide and pause clears the interface until
-you explicitly reopen it. It is not an authentication lock.
+CopySaver authentication prompt when your login Keychain is available. Pause
+Capture is remembered after restart. Earlier History off choices appear as Paused;
+Resume Capture restarts them in one step. Hide and pause clears the interface
+until you explicitly reopen it. It is not an authentication lock.
 
 Saved records, including their titles and metadata, are encrypted with AES-256-GCM.
 A random key is stored separately in your default macOS login Keychain, with a

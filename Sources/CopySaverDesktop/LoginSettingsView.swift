@@ -15,7 +15,7 @@ struct LoginSettingsView: View {
                     message = SMAppService.mainApp.status == .requiresApproval ? "Approve CopySaver in Login Items to finish enabling it." : nil
                 } catch { enabled = SMAppService.mainApp.status == .enabled; message = "macOS could not change login launch. Check Login Items settings and try again." }
             })).disabled(preview)
-            Text(automaticallyOpensVault ? "Opens in the menu bar and resumes your saved capture preference. Paused or disabled history stays that way." : "Starts locked in the menu bar. Unlock the library when you need it.").foregroundStyle(.secondary)
+            Text(automaticallyOpensVault ? "Opens in the menu bar and keeps your capture preference. Paused capture stays paused." : "Starts locked in the menu bar. Unlock the library when you need it.").foregroundStyle(.secondary)
             if let message { Text(message).foregroundStyle(.secondary) }
             Button("Open Login Items settings") { SMAppService.openSystemSettingsLoginItems() }.disabled(preview)
         }

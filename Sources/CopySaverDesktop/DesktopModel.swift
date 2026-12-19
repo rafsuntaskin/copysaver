@@ -235,6 +235,8 @@ public enum VaultSuspensionReason: Hashable, Sendable { case sleep, sessionInact
 
     public var canCopy: Bool { phase == .unlocked && selectedRecord != nil && !isBusy && !isPreview && !reviewingCleanup }
     public var settings: VaultSettings? { phase == .unlocked && !isPreview ? try? HistoryPolicy.settings(in: records) : nil }
+    public var isCapturePaused: Bool { settings?.isCapturePaused ?? true }
+    public var captureActionTitle: String { isCapturePaused ? "Resume Capture" : "Pause Capture" }
     public var captureConditions: CaptureConditions {
         CaptureConditions(vaultUnlocked: phase == .unlocked, captureEnabled: settings?.captureEnabled ?? false,
                           manuallyPaused: (settings?.manuallyPaused ?? false) || reviewingCleanup, clipboardPermission: clipboardPermission, storageWritable: storageWritable)
@@ -243,20 +245,17 @@ public enum VaultSuspensionReason: Hashable, Sendable { case sleep, sessionInact
         if isPreview { return "Sample data" }
         switch captureConditions.availability {
         case .locked: return automaticallyOpensVault ? "Capture stopped" : "Locked"
-        case .disabled: return "History off"
-        case .paused: return "Paused"
+        case .disabled, .paused: return "Paused"
         case .permissionNeeded: return "Clipboard permission needed"
         case .storageUnavailable: return capacityMessage ?? "Storage error"
         case .ready: return "Capturing"
         }
     }
 
-    public func setCaptureEnabled(_ enabled: Bool) {
-        guard let settings, let next = try? settings.updating(captureEnabled: enabled) else { return }
-        saveSettings(next)
-    }
     public func toggleCapturePause() {
-        guard let settings, let next = try? settings.updating(manuallyPaused: !settings.manuallyPaused) else { return }
+        guard let settings,
+              let next = try? settings.updating(captureEnabled: true, manuallyPaused: !settings.isCapturePaused)
+        else { return }
         saveSettings(next)
     }
     public func saveSettings(_ value: VaultSettings, confirmed: Bool = false) {
@@ -406,7 +405,7 @@ public enum VaultSuspensionReason: Hashable, Sendable { case sleep, sessionInact
             self?.capacityMessage = nil
             self?.ensureSelection(query: "")
             self?.onCaptureBoundary?()
-            if result.created { self?.notice = "History is enabled. Allow clipboard access if macOS asks. Pause or disable history from the menu bar." }
+            if result.created { self?.notice = "Capture is on. Allow clipboard access if macOS asks. Pause or resume capture from the menu bar." }
         }
         return operation
     }

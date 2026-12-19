@@ -88,12 +88,12 @@ struct LibraryView: View {
             HStack {
                 CaptureStatusView(model: model)
                 Spacer(minLength: 4)
-                if !model.isPreview, model.phase == .unlocked, model.settings?.captureEnabled == true {
+                if !model.isPreview, model.phase == .unlocked, model.settings != nil {
                     Button { model.toggleCapturePause() } label: {
-                        Image(systemName: model.settings?.manuallyPaused == true ? "play.fill" : "pause.fill")
+                        Image(systemName: model.isCapturePaused ? "play.fill" : "pause.fill")
                     }.buttonStyle(.borderless).controlSize(.small).disabled(model.isBusy)
-                        .help(model.settings?.manuallyPaused == true ? "Resume capture" : "Pause capture")
-                        .accessibilityLabel(model.settings?.manuallyPaused == true ? "Resume capture" : "Pause capture")
+                        .help(model.captureActionTitle)
+                        .accessibilityLabel(model.captureActionTitle)
                 }
             }.padding(.horizontal, 12).padding(.bottom, 12)
             Button(action: openFocusMode) {
@@ -260,10 +260,8 @@ struct LibraryView: View {
                 Text(model.libraryQuery.isEmpty ? (model.section == .snippets ? "Give reusable text a name so it’s easy to find." : historyEmptyDescription) : "Try a different word or clear your search.")
                     .font(.system(size: 13)).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 320)
                 if !model.isPreview, model.libraryQuery.isEmpty, model.section == .history || model.section == .pinned {
-                    if model.settings?.captureEnabled != true {
-                        Button("Enable history") { model.setCaptureEnabled(true) }.disabled(model.isBusy)
-                    } else if model.settings?.manuallyPaused == true {
-                        Button("Resume capture") { model.toggleCapturePause() }.disabled(model.isBusy)
+                    if model.isCapturePaused {
+                        Button(model.captureActionTitle) { model.toggleCapturePause() }.disabled(model.isBusy)
                     } else if model.clipboardPermission != .allowed {
                         if model.clipboardPermission != .denied {
                             Button("Request clipboard access") { model.onRequestClipboardAccess?() }.disabled(model.isBusy)
@@ -285,8 +283,7 @@ struct LibraryView: View {
         switch model.captureConditions.availability {
         case .ready: "Copy text in another app to add it here. Earlier clipboard contents are skipped."
         case .permissionNeeded: "Allow clipboard access to keep new copies automatically."
-        case .paused: "Capture is paused. Resume when you want to keep new copies."
-        case .disabled: "Enable clipboard history to keep future copies, or create a named snippet."
+        case .disabled, .paused: "Capture is paused. Resume when you want to keep new copies."
         case .storageUnavailable: "Resolve the storage error before capturing more copies."
         case .locked: "Open your library to continue."
         }
