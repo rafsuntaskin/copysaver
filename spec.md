@@ -1,6 +1,6 @@
 # CopySaver requirements and roadmap
 
-Current product contract and delivery checklist. Last updated: December 18, 2026.
+Current product contract and delivery checklist. Last updated: December 20, 2026.
 
 Start with [development](docs/development.md) to contribute and the [documentation index](docs/README.md) for specialist guides. This page is public so contributors can understand scope, security boundaries and unfinished work. It contains no private planning or credentials. The [full pre-cleanup specification](docs/archive/spec-2026-12-10.md) retains detailed baseline constraints, stable-ID evidence and the dated journal; condensing this page does not remove those contracts or change app behavior. Current community-profile policy below takes precedence over older protected-profile prose in that snapshot.
 
@@ -104,6 +104,8 @@ The community beta and its [download/provenance assets](https://github.com/rafsu
 - [x] **BETA-02** Build/audit the committed-source universal beta and complete DMG/source/license/install/provenance/checksum assets; retain independent native acceptance gaps.
 - [x] **BETA-03** Push the release source, open its review PR, create a GitHub draft prerelease and verify every downloaded asset.
 - [x] **BETA-04** Obtain explicit visibility/source-publication approval, integrate reviewed source, enable/verify private vulnerability reporting, publish the prerelease and verify its tag/assets/public download.
+- [x] **BETA-05** Prepare v0.1.6-beta.1 / 0.1.6 (9) app/widget metadata, workflow input, changelog and release notes. Evidence: `make check` passes 60 project objects, 100 task IDs, 166 local links and version/tag consistency; `./scripts/swift.sh test --disable-xctest --filter unifiedCapture` passes both parameterized regressions; `make verify` passes 127 Swift tests, 18 admission guards and distribution/toolchain checks. Publication remains tracked separately in BETA-06.
+- [ ] **BETA-06** Integrate reviewed version work, promote develop to protected main, build/audit the exact promoted revision, create and download-verify the draft, and publish the new immutable beta tag/assets after approval. Pending source review and release promotion; native/stable gates remain open.
 - [x] **FLOW-01** Configure develop as the default integration branch, protect main for release promotions, and document/enforce PR targets. Evidence: PR #7 is integrated; the active main ruleset and default branch are verified during this cleanup.
 
 
@@ -116,6 +118,8 @@ The community beta and its [download/provenance assets](https://github.com/rafsu
 - [x] **DOC-01** Simplify public onboarding and archive dated planning/evidence while keeping app behavior, build tooling and security tests unchanged. Evidence: `make check` passes 60 project objects, 97 unique task IDs and 167 local links; whitespace checks pass. Baseline comparisons retain all 96 original IDs and every FUNC/SEC/REL state, with only the verified FLOW-01 closure and new DOC-01 item. Exact diff/hash checks confirm unchanged app, build, workflow, security-test/fixture, icon and demo-media paths; archived prose/evidence is preserved apart from link relocation/banners.
 
 ### Recent progress
+
+- **2026-12-20, BETA-05 / BETA-06:** Prepare 0.1.6 Beta 1 (9) after merged capture simplification PR #9. Preserve community identity, encrypted format, stopped preferences and the existing public release. `make check`, targeted capture regressions and `make verify` (127 Swift tests; 18 guards) pass. Candidate packaging will use this committed source; its audit evidence belongs in the version PR until final main promotion. Next: review the version PR against develop, then explicitly authorize the main promotion and final tag/draft; existing native/stable gates remain pending.
 
 - **2026-12-18, CAPTURE-01:** Replace the separate History on/off control with one Pause Capture / Resume Capture action. Legacy off and paused choices remain stopped until explicit resume, which updates both stored flags together. Encryption/profile/clipboard admission boundaries stay intact. Targeted compatibility/save-failure regressions, `make verify` (127 Swift tests; 18 probe guards; distribution/toolchain checks), and synthetic light/dark capture fixtures pass. `make check` validates 98 task IDs and 166 local links. Existing native interaction/VoiceOver and release gates remain pending. Next: review the capture simplification PR against develop.
 
