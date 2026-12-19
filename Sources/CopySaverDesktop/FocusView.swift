@@ -195,17 +195,13 @@ private struct HistorySettingsView: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("History").font(.headline)
             if let settings = model.settings {
-                Toggle("Keep clipboard history", isOn: Binding(get: { settings.captureEnabled }, set: { model.setCaptureEnabled($0) }))
-                    .disabled(model.isPreview || model.isBusy)
-                Text(model.automaticallyOpensVault ? "Capture starts when the app opens and resumes after sleep. Pause and History off are remembered. Copies made before starting or resuming are skipped." : "Capture pauses while locked. Copies made before enabling or resuming are skipped.").foregroundStyle(.secondary)
+                Text(model.automaticallyOpensVault ? "Capture starts when the app opens and resumes after sleep unless paused. Your pause choice is remembered after restarting. Copies made before resuming are skipped." : "Capture stops while locked. Your pause choice is remembered after restarting. Copies made before resuming are skipped.").foregroundStyle(.secondary)
                 HStack {
                     CaptureStatusView(model: model)
-                    if settings.captureEnabled {
-                        Button(settings.manuallyPaused ? "Resume" : "Pause") { model.toggleCapturePause() }.disabled(model.isBusy || model.isPreview)
-                    }
+                    Button(model.captureActionTitle) { model.toggleCapturePause() }.disabled(model.isBusy || model.isPreview)
                     if !model.storageWritable { Button("Retry storage") { model.retryStorage() }.disabled(model.isBusy) }
                 }
-                if settings.captureEnabled && model.clipboardPermission != .allowed && !model.isPreview {
+                if !model.isCapturePaused && model.clipboardPermission != .allowed && !model.isPreview {
                     Text("macOS needs clipboard permission. Request access, then choose Always Allow for CopySaver in System Settings → Privacy & Security → Paste from Other Apps. Request access inspects the current clipboard only to show the system prompt; that value is discarded.")
                         .foregroundStyle(.secondary)
                     HStack {

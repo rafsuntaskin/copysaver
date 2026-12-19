@@ -75,8 +75,7 @@ struct CaptureStatusView: View {
         if model.isPreview { return "eye" }
         switch model.captureConditions.availability {
         case .ready: return "record.circle"
-        case .paused: return "pause.circle"
-        case .disabled: return "minus.circle"
+        case .disabled, .paused: return "pause.circle"
         case .permissionNeeded: return "exclamationmark.circle"
         case .storageUnavailable: return "externaldrive.badge.exclamationmark"
         case .locked: return model.automaticallyOpensVault ? "pause.circle" : "lock"

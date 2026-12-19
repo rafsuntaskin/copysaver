@@ -1,0 +1,30 @@
+name: Pull request branch policy
+
+on:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-branch-policy:
+    name: PR branch policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Validate integration or release target
+        env:
+          BASE_BRANCH: ${{ github.base_ref }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ "$BASE_BRANCH" = develop ]; then
+            exit 0
+          fi
+          if [ "$BASE_BRANCH" = main ] && [ "$HEAD_BRANCH" = develop ] && [ "$HEAD_REPOSITORY" = "$GITHUB_REPOSITORY" ]; then
+            exit 0
+          fi
+          echo '::error::Target develop for normal changes. Only this repository’s develop branch may promote a release to main.'
+          exit 1

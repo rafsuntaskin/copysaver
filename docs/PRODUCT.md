@@ -1,6 +1,6 @@
 # Product
 
-This context records the approved specification and concepts 1/2 selected by the user. It does not reopen product discovery or replace the delivery checklist in spec.md.
+This context records the approved specification and concepts 1/2 selected by the user. It does not reopen product discovery or replace the delivery checklist in [spec.md](../spec.md).
 
 ## Register
 
@@ -12,7 +12,7 @@ People working across macOS apps throughout the day who need to recover recently
 
 ## Product Purpose
 
-Make local text retrieval quick and understandable while encrypting stored content. No account, server or telemetry. Core text workflows work offline; automatic selected-link previews contact websites and image hosts, with an encrypted disable preference. Community builds automatically open their login-Keychain-backed vault and capture new copies after OS approval. Pause/Disable choices persist; sleep purges state and wake resumes. Sensitive conceals previews and search results without requiring authentication inside an open community library. Earlier protected builds remain separate. Windows is a later effort.
+Make local text retrieval quick and understandable while encrypting stored content. No account, server or telemetry. Core text workflows work offline; automatic selected-link previews contact websites and image hosts, with an encrypted disable preference. Community builds automatically open their login-Keychain-backed vault and capture new copies after OS approval. Pause Capture persists until Resume Capture; legacy History off appears as Paused. Sleep purges state and wake resumes the saved capture preference. Sensitive conceals previews and search results without requiring authentication inside an open community library. Earlier protected builds remain separate. Windows is a later effort.
 
 ## Brand Personality
 
@@ -32,4 +32,4 @@ Decorative dashboards, card grids, neon accents, ornamental glass, oversized hea
 
 ## Accessibility & Inclusion
 
-Keyboard-only workflows, VoiceOver, increased contrast, reduced motion, resizable windows, and native light/dark appearance are requirements. Never rely on color alone or expose masked bodies through accessibility text. Detailed validation remains tracked separately in spec.md.
+Keyboard-only workflows, VoiceOver, increased contrast, reduced motion, resizable windows, and native light/dark appearance are requirements. Never rely on color alone or expose masked bodies through accessibility text. Detailed validation remains tracked separately in [spec.md](../spec.md).
