@@ -22,9 +22,9 @@ Keep the list title on its own line, followed by a full-width rounded native sea
 
 ## Focus mode, concept 2
 
-A compact floating panel with search first, History/Snippets switch, optional pinned section, recent items, and a slim keyboard/action footer. No full sidebar or large preview pane. Focus search on opening; arrows navigate; Return copies and dismisses; Escape dismisses; Open Library transfers the current view/selection. Global shortcut configuration and full-screen/Space behavior require native integration validation.
+A compact floating panel with search first, History/Snippets switch, optional pinned section, recent items, and a slim keyboard/action footer. No full sidebar or large preview pane. Focus search on opening; arrows navigate without copying; clicking a result or pressing Return copies and dismisses; Escape dismisses; Open Library transfers the current view/selection. Global shortcut configuration and full-screen/Space behavior require native integration validation.
 
-Use the shared search field at a larger type size, compact single-line result titles, and understated keyboard hints. Distinguish Copy (Command-C, stays open) from Copy & close (Return); Library carries the current query and selection. Result transitions stay immediate, with short background-only hover/press fades and no delayed search or animated list reordering.
+Use the shared search field at a larger type size, compact single-line result titles, and understated keyboard hints. Distinguish Copy (Command-C, stays open) from Copy & close (Return or result activation); Library carries the current query and selection. After successful copy-and-close, show a small generic “Copied to clipboard” confirmation for 1.6 seconds beneath the former panel, clamped to its screen. It uses semantic colors, a checkmark and no motion, never receives saved content, cannot take focus or intercept input, and announces the same generic message to VoiceOver. Reopening Library/Focus or hiding the library clears it. Copy/authentication failures and metadata warnings remain in Focus; no success confirmation is shown for those failures. Result transitions stay immediate, with short background-only hover/press fades and no delayed search or animated list reordering.
 
 ## State and content rules
 

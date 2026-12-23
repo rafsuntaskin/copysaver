@@ -311,3 +311,30 @@ func renderUnifiedCaptureControls() async throws {
         model.lock(); await model.finishPendingOperations()
     }
 }
+
+
+@MainActor @Test(.enabled(if: ProcessInfo.processInfo.environment["COPY_SAVER_RENDER_UI"] == "1"))
+func renderFocusCopyFeedback() async throws {
+    let directory = URL(filePath: FileManager.default.currentDirectoryPath).appendingPathComponent(".build/ui-review")
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    for scheme in [ColorScheme.light, .dark] {
+        let name = scheme == .light ? "light" : "dark"
+        try render(CopyFeedbackView(), scheme: scheme, size: NSSize(width: 244, height: 48),
+                   to: directory.appendingPathComponent("copy-feedback-\(name).png"))
+    }
+    let previousApp = NSWorkspace.shared.frontmostApplication?.processIdentifier
+    let keyWindow = NSApp.keyWindow
+    let controller = CopyFeedbackController()
+    defer { controller.hide() }
+    controller.show(near: NSRect(x: 200, y: 200, width: 640, height: 520))
+    let panel = try #require(controller.panel)
+    #expect(panel.isVisible && !panel.canBecomeKey && !panel.canBecomeMain && panel.ignoresMouseEvents)
+    #expect(NSApp.keyWindow === keyWindow)
+    #expect(NSWorkspace.shared.frontmostApplication?.processIdentifier == previousApp)
+    controller.hide()
+    #expect(!panel.isVisible)
+    controller.show(near: NSRect(x: 200, y: 200, width: 640, height: 520))
+    #expect(controller.panel === panel && panel.isVisible)
+    try await Task.sleep(for: .milliseconds(1_800))
+    #expect(!panel.isVisible)
+}
