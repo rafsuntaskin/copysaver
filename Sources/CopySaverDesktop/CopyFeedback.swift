@@ -44,10 +44,8 @@ struct CopyFeedbackView: View {
         let center = NSPoint(x: focusFrame.midX, y: focusFrame.midY)
         let screen = NSScreen.screens.first { NSMouseInRect(center, $0.frame, false) } ?? NSScreen.main
         if let screen {
-            let visible = screen.visibleFrame.insetBy(dx: 20, dy: 20)
-            panel.setFrameOrigin(NSPoint(
-                x: min(max(visible.minX, focusFrame.midX - panel.frame.width / 2), visible.maxX - panel.frame.width),
-                y: min(max(visible.minY, focusFrame.minY - panel.frame.height - 12), visible.maxY - panel.frame.height)))
+            panel.setFrameOrigin(NSPoint(x: screen.frame.midX - panel.frame.width / 2,
+                                         y: screen.frame.midY - panel.frame.height / 2))
         }
         // No app activation, key-window request, input interception, or motion.
         panel.orderFrontRegardless()
@@ -55,8 +53,9 @@ struct CopyFeedbackView: View {
             .announcement: String(localized: "Copied to clipboard"),
             .priority: NSAccessibilityPriorityLevel.high.rawValue,
         ])
+        let deadline = ContinuousClock.now.advanced(by: .milliseconds(1_600))
         dismissal = Task { [weak self] in
-            do { try await Task.sleep(for: .milliseconds(1_600)) } catch { return }
+            do { try await Task.sleep(until: deadline, clock: .continuous) } catch { return }
             guard !Task.isCancelled else { return }
             self?.hide()
         }

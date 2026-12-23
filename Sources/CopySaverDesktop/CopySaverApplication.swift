@@ -26,7 +26,7 @@ public enum CopySaverApplication {
     override var canBecomeMain: Bool { false }
 }
 
-@MainActor private final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation, NSMenuDelegate {
+@MainActor final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation, NSMenuDelegate {
     private let model: DesktopModel
     private let clipboard: SystemClipboardOutput?
     private let monitor: ClipboardMonitor?
@@ -149,7 +149,7 @@ public enum CopySaverApplication {
         return true
     }
 
-    @objc private func openLibrary() {
+    @objc func openLibrary() {
         copyFeedback.hide()
         model.isFocusPresented = false
         panel?.orderOut(nil)
@@ -173,12 +173,14 @@ public enum CopySaverApplication {
         if panel?.isVisible == true { dismissFocus() } else { showFocus() }
     }
 
-    private func showFocus() {
+    func showFocus() {
         copyFeedback.hide()
         cancelRecording()
         model.concealSensitiveContent()
         model.isFocusPresented = true
         previousApp = NSWorkspace.shared.frontmostApplication
+        // Focus replaces the Library presentation while keeping drafts/window state.
+        library?.orderOut(nil)
         if model.section != .snippets { model.section = .history }
         model.focusQuery = ""
         model.ensureSelection(query: "")
@@ -207,7 +209,7 @@ public enum CopySaverApplication {
         model.focusActivation = UUID()
     }
 
-    private func dismissFocus() {
+    func dismissFocus() {
         panel?.orderOut(nil)
         model.focusQuery = ""
         model.concealSensitiveContent()
