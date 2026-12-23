@@ -39,7 +39,7 @@ Use the shared search field at a larger type size, compact single-line result ti
 
 ## Craft and verification
 
-Use live SwiftUI text, controls, lists, and SF Symbols for the approved visual ingredients; the mock PNGs are references only. The user-approved Layered C app icon is the only custom raster brand asset; content previews use native text/SF Symbols and, for nonsensitive website links, a fetched thumbnail kept only in memory. Use short state transitions, respect reduced motion, and inspect the running native app at normal and compact sizes in light/dark appearance. Record pending checks rather than treating compilation or a generated screenshot as UX, accessibility, or security validation.
+Use live SwiftUI text, controls, lists, and SF Symbols for the approved visual ingredients; the mock PNGs are references only. The user-approved Layered C app icon is the only custom raster brand asset; content previews use native text/SF Symbols and, for nonsensitive website links, a fetched thumbnail stored only in the bounded encrypted preview cache and open-session presentation. Use short state transitions, respect reduced motion, and inspect the running native app at normal and compact sizes in light/dark appearance. Record pending checks rather than treating compilation or a generated screenshot as UX, accessibility, or security validation.
 
 ## Launcher widget
 
@@ -58,3 +58,7 @@ Derive the indicator from existing capture admission, including legacy off, clea
 ## Content previews
 
 Content type is a quiet aid to retrieval. Share type symbols and compact summaries in Library and Focus, retain snippet names, and keep full details in Library. A link uses one restrained preview surface with a bounded thumbnail, page title/description, actual host and explicit browser action; original saved text stays below. Load automatically only for the selected non-sensitive link in the active Library, with quiet loading and retry states and an encrypted off toggle. Contact previews use the same spacing. JSON and code offer a compact preview/original switch; no rich-text clipboard payload, decorative animation or embedded web view. Sensitive bodies never enter classification, even when explicitly revealed. All text copies route through the existing policy editor/output path.
+
+## Preview cache controls
+
+Keep the existing selected-link preview layout and literal text rendering. Privacy & Storage explains encrypted reuse for up to three days and offers Clear website preview cache, retaining saved text. Cache failure preserves the core library and encrypted cache, shows a quiet inline unavailable state with the same clear action, and does not silently refetch or fall back to plaintext storage. A clear action removes the optional cache; ordinary automatic loading may fetch again when an eligible link is selected. Never label a fresh/cached preview as verified or safe.
