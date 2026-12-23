@@ -8,7 +8,7 @@ Someone moving between work apps in a bright office uses a readable light librar
 
 ## Color and material
 
-Restrained color strategy. Use semantic macOS window, content, separator, label, secondary-label, and accent colors so native appearance and contrast settings work. The user's selected system accent carries selection and primary actions. Favor opaque surfaces, thin separators, and standard window/panel shadows. No decorative gradients, side stripes, or glass layers. Native semantic colors take precedence over inventing a separate fixed web palette.
+Restrained color strategy. Use semantic macOS window, content, separator, label, secondary-label, and accent colors so native appearance and contrast settings work. The user's selected system accent carries selection and primary actions. Approved menu bar status badges use semantic green, amber/gold and orange; stopped capture uses gray. Favor opaque surfaces, thin separators, and standard window/panel shadows. No decorative gradients, side stripes, or glass layers. Native semantic colors take precedence over inventing a separate fixed web palette.
 
 ## Typography
 
@@ -47,7 +47,13 @@ The approved generic launcher requirement is carried into native WidgetKit: smal
 
 ## App icon
 
-Use the approved Layered C: graphite tile, cobalt outer C and silver inner C, subtly offset like saved copies. Source and native packaging notes are in the [icon reference](../designs/icons/README.md). The icon is bundled for Finder/Dock and used in the Library header; navigation and menu bar retain semantic template symbols.
+Use the approved Layered C: graphite tile, cobalt outer C and silver inner C, subtly offset like saved copies. Source and native packaging notes are in the [icon reference](../designs/icons/README.md). The icon is bundled for Finder/Dock and used in the Library header; navigation retains semantic template symbols; the menu bar uses a native clipboard with the status treatment below.
+
+## Menu bar capture status
+
+Keep a recognizable native clipboard in a stable square menu bar slot. Capture on uses a green circular power badge, paused uses amber/gold pause bars, permission/storage/library failures use an orange exclamation badge, and stopped/locked/sample states use a gray slashed clipboard. The 8.5 pt badges are about 20% smaller than the approved preview's roughly 10.3 pt badge at menu bar size. Use dark graphite glyphs for contrast on the colored circles; the clipboard follows the menu bar's light/dark appearance. No blinking, per-copy animation, text counters or new setting.
+
+Derive the indicator from existing capture admission, including legacy off, cleanup review, permission, storage and lifecycle state. Update while the menu is closed without a new polling timer, clipboard read or capture-state copy. Native click/keyboard menu behavior stays on the status button. Its tooltip and VoiceOver label include only CopySaver and a generic status, including “Capture on”; the decorative icon is hidden from accessibility. User/VoiceOver/menu wallpaper and contrast acceptance remain native validation gates.
 
 ## Content previews
 

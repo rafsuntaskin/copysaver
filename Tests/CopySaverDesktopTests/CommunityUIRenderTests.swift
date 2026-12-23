@@ -146,7 +146,7 @@ func sidebarFocusOutlineFollowsKeyWindow() throws {
     }
 }
 
-@discardableResult @MainActor private func render<Content: View>(_ content: Content, scheme: ColorScheme, size: NSSize, to url: URL) throws -> Data {
+@discardableResult @MainActor func render<Content: View>(_ content: Content, scheme: ColorScheme, size: NSSize, to url: URL) throws -> Data {
     _ = NSApplication.shared
     let hosting = NSHostingView(rootView: content.environment(\.colorScheme, scheme).environment(\.copySaverWindowIsKey, true))
     let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: false)
