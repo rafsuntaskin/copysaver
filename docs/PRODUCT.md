@@ -12,7 +12,7 @@ People working across macOS apps throughout the day who need to recover recently
 
 ## Product Purpose
 
-Make local text retrieval quick and understandable while encrypting stored content. No account, server or telemetry. Core text workflows work offline; automatic selected-link previews contact websites and image hosts, with an encrypted disable preference. Community builds automatically open their login-Keychain-backed vault and capture new copies after OS approval. Pause Capture persists until Resume Capture; legacy History off appears as Paused. Sleep purges state and wake resumes the saved capture preference. Sensitive conceals previews and search results without requiring authentication inside an open community library. Earlier protected builds remain separate. Windows is a later effort.
+Make local text retrieval quick and understandable while encrypting stored content. No account, server or telemetry. Core text workflows work offline; automatic selected-link preview misses contact websites and image hosts, with an encrypted disable preference and a bounded encrypted cache reused for up to three days. A cached preview is not a safety verdict; sensitive, hidden and disabled contexts cannot load it. Community builds automatically open their login-Keychain-backed vault and capture new copies after OS approval. Pause Capture persists until Resume Capture; legacy History off appears as Paused. Sleep purges state and wake resumes the saved capture preference. Sensitive conceals previews and search results without requiring authentication inside an open community library. Earlier protected builds remain separate. Windows is a later effort.
 
 ## Brand Personality
 

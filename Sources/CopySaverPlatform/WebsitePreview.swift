@@ -1,4 +1,5 @@
 import Foundation
+import CopySaverDomain
 import ImageIO
 import UniformTypeIdentifiers
 import os
@@ -9,9 +10,11 @@ public struct WebsitePreview: Equatable, Sendable {
     public let summary: String?
     public let image: Data?
     public let host: String
+    public let cacheLifetime: TimeInterval
 
-    public init(title: String?, summary: String?, image: Data?, host: String) {
+    public init(title: String?, summary: String?, image: Data?, host: String, cacheLifetime: TimeInterval = WebsitePreviewCachePolicy.retention) {
         self.title = title; self.summary = summary; self.image = image; self.host = host
+        self.cacheLifetime = cacheLifetime.isFinite ? max(0, min(cacheLifetime, WebsitePreviewCachePolicy.retention)) : 0
     }
 }
 
@@ -21,7 +24,8 @@ public protocol WebsitePreviewLoading: Sendable {
 
 public enum WebsitePreviewFailure: Error { case unsupportedURL, unavailable, oversized, cancelled }
 
-/// No cookies, credentials, persistent cache, web view, scripts, or diagnostics.
+/// No cookies, credentials, HTTP cache, web view, scripts, or diagnostics.
+/// The vault separately owns the bounded encrypted application preview cache.
 public struct HTTPWebsitePreviewLoader: WebsitePreviewLoading {
     private let sessionFactory: @Sendable (URLSessionConfiguration) -> URLSession
     private let publicAddressCheck: @Sendable (URL) async -> Bool
@@ -47,22 +51,24 @@ public struct HTTPWebsitePreviewLoader: WebsitePreviewLoading {
         configuration.timeoutIntervalForResource = 15
         let session = sessionFactory(configuration)
         defer { session.invalidateAndCancel() }
-        let (data, finalURL) = try await fetch(url, session: session, limit: 262_144, image: false)
+        let (data, finalURL, pageLifetime) = try await fetch(url, session: session, limit: 262_144, image: false)
         let html = String(decoding: data, as: UTF8.self)
         let metadata = WebsiteMetadata.parse(html, baseURL: finalURL)
         var thumbnail: Data?
+        var lifetime = pageLifetime
         if let imageURL = metadata.imageURL {
             // A missing/unsupported image must not discard usable page metadata.
-            if let (bytes, _) = try? await fetch(imageURL, session: session, limit: 1_048_576, image: true) {
+            if let (bytes, _, imageLifetime) = try? await fetch(imageURL, session: session, limit: 1_048_576, image: true) {
                 thumbnail = Self.thumbnail(bytes)
+                if thumbnail != nil { lifetime = min(lifetime, imageLifetime) }
             }
         }
         try Task.checkCancellation()
         guard metadata.title != nil || metadata.summary != nil || thumbnail != nil else { throw WebsitePreviewFailure.unavailable }
-        return WebsitePreview(title: metadata.title, summary: metadata.summary, image: thumbnail, host: finalURL.host() ?? "")
+        return WebsitePreview(title: metadata.title, summary: metadata.summary, image: thumbnail, host: finalURL.host() ?? "", cacheLifetime: lifetime)
     }
 
-    private func fetch(_ url: URL, session: URLSession, limit: Int, image: Bool) async throws -> (Data, URL) {
+    private func fetch(_ url: URL, session: URLSession, limit: Int, image: Bool) async throws -> (Data, URL, TimeInterval) {
         guard WebsitePreviewURLPolicy.allows(url), await publicAddressCheck(url) else {
             throw WebsitePreviewFailure.unsupportedURL
         }
@@ -89,7 +95,25 @@ public struct HTTPWebsitePreviewLoader: WebsitePreviewLoading {
             data.append(byte)
             if !image, byte == 62, String(decoding: data.suffix(7), as: UTF8.self).lowercased() == "</head>" { break }
         }
-        return (data, finalURL)
+        return (data, finalURL, min(Self.cacheLifetime(response), delegate.cacheLifetime))
+    }
+
+    static func cacheLifetime(_ response: HTTPURLResponse) -> TimeInterval {
+        let directives = (response.value(forHTTPHeaderField: "Cache-Control") ?? "").lowercased().split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        var lifetime = WebsitePreviewCachePolicy.retention
+        for directive in directives {
+            let parts = directive.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            guard let name = parts.first else { continue }
+            if ["no-store", "no-cache", "private"].contains(name) { return 0 }
+            if name == "max-age" {
+                guard parts.count == 2 else { return 0 }
+                let raw = parts[1].trimmingCharacters(in: CharacterSet(charactersIn: "\" "))
+                guard let seconds = UInt64(raw) else { return 0 }
+                let age = UInt64(response.value(forHTTPHeaderField: "Age") ?? "0") ?? 0
+                lifetime = min(lifetime, seconds > age ? TimeInterval(seconds - age) : 0)
+            }
+        }
+        return lifetime
     }
 
     static func thumbnail(_ data: Data) -> Data? {
@@ -223,7 +247,10 @@ struct WebsitePreviewURLPolicy {
 
 private final class PreviewRequestDelegate: NSObject, URLSessionTaskDelegate, Sendable {
     private let redirects = OSAllocatedUnfairLock(initialState: 0)
+    private let redirectLifetime = OSAllocatedUnfairLock(initialState: WebsitePreviewCachePolicy.retention)
+    var cacheLifetime: TimeInterval { redirectLifetime.withLock { $0 } }
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest) async -> URLRequest? {
+        redirectLifetime.withLock { $0 = min($0, HTTPWebsitePreviewLoader.cacheLifetime(response)) }
         let permitted = redirects.withLock { count in count += 1; return count <= 3 }
         guard permitted, let url = request.url, WebsitePreviewURLPolicy.allows(url), await WebsitePreviewURLPolicy.resolvesPublicly(url), !Task.isCancelled else { return nil }
         return request

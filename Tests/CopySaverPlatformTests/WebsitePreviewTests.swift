@@ -54,7 +54,10 @@ private final class PreviewFixtureProtocol: URLProtocol, @unchecked Sendable {
         case "/empty": body = Data("<html><body>No metadata</body></html>".utf8); mime = "text/html"
         default: body = Data("<title>Synthetic page</title><meta name='description' content='Exact synthetic description'>".utf8); mime = "text/html"
         }
-        let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": mime])!
+        var headers = ["Content-Type": mime]
+        if url.path == "/private-cache" { headers["Cache-Control"] = "no-store" }
+        if url.path == "/short-cache" { headers["Cache-Control"] = "public, max-age=60" }
+        let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: headers)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: body)
         client?.urlProtocolDidFinishLoading(self)
@@ -104,4 +107,21 @@ func websitePreviewPublicWebsiteSmoke() async throws {
     #expect(preview.title?.isEmpty == false)
     #expect(preview.image != nil)
     print("Public documentation website title and preview image loaded successfully.")
+}
+
+
+@Test func websitePreviewCacheHonorsResponsePrivacyAndShorterLifetime() async throws {
+    let url = try #require(URL(string: "https://example.com/"))
+    for directive in ["no-store", "private", "no-cache", "PRIVATE, max-age=9999", "max-age=0", "max-age=invalid", "private = field", "max-age = 0"] {
+        let response = try #require(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: ["Cache-Control": directive]))
+        #expect(HTTPWebsitePreviewLoader.cacheLifetime(response) == 0)
+    }
+    let aged = try #require(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: ["Cache-Control": "public, max-age=60", "Age": "10"]))
+    #expect(HTTPWebsitePreviewLoader.cacheLifetime(aged) == 50)
+    let loader = HTTPWebsitePreviewLoader(sessionFactory: { configuration in
+        configuration.protocolClasses = [PreviewFixtureProtocol.self]
+        return URLSession(configuration: configuration)
+    }, publicAddressCheck: { _ in true })
+    #expect(try await loader.load(#require(URL(string: "https://example.com/private-cache"))).cacheLifetime == 0)
+    #expect(try await loader.load(#require(URL(string: "https://example.com/short-cache"))).cacheLifetime == 60)
 }

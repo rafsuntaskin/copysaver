@@ -20,14 +20,16 @@ public enum VaultStatus: Equatable, Sendable {
 public actor VaultSession {
     public let vaultID: UUID
     private let store: SQLiteRecordStore
+    private let previewCache: EncryptedWebsitePreviewCache
     private var generation = UUID()
     private var key: SymmetricKey?
     private var access: VaultAccess?
     public private(set) var status: VaultStatus = .locked
 
-    private init(store: sending SQLiteRecordStore) {
+    private init(store: sending SQLiteRecordStore, url: URL) {
         self.store = store
         self.vaultID = store.header.vaultID
+        self.previewCache = EncryptedWebsitePreviewCache(vaultURL: url, vaultID: store.header.vaultID)
     }
 
     /// Creation uses a caller-provided ephemeral key, never persists it, and returns locked.
@@ -39,11 +41,11 @@ public actor VaultSession {
         let verification = VaultVerification(vaultID: vaultID)
         let envelope = try RecordCipher.seal(VaultRecord(.verification(verification)), vaultID: vaultID, key: key)
         let header = VaultHeader(vaultID: vaultID, verificationID: verification.id)
-        return try VaultSession(store: SQLiteRecordStore.create(at: url, header: header, verification: envelope, payloadBudget: payloadBudget))
+        return try VaultSession(store: SQLiteRecordStore.create(at: url, header: header, verification: envelope, payloadBudget: payloadBudget), url: url)
     }
 
     public static func open(at url: URL, payloadBudget: Int = RecordLimits.maximumPayloadBytes) throws -> VaultSession {
-        try VaultSession(store: SQLiteRecordStore.open(at: url, payloadBudget: payloadBudget))
+        try VaultSession(store: SQLiteRecordStore.open(at: url, payloadBudget: payloadBudget), url: url)
     }
 
     public func unlock(using provider: any VaultKeyProvider) async throws -> VaultAccess {
@@ -118,7 +120,7 @@ public actor VaultSession {
         }
     }
 
-    public func apply(saving records: [VaultRecord], deleting ids: Set<UUID> = [], access session: VaultAccess) throws {
+    public func apply(saving records: [VaultRecord], deleting ids: Set<UUID> = [], access session: VaultAccess, invalidatingPreviewCache: Bool = false) throws {
         let key = try authorizedKey(for: session)
         guard !ids.contains(store.header.verificationID) else { throw VaultError.reservedRecord }
         let envelopes = try records.map { record in
@@ -129,6 +131,7 @@ public actor VaultSession {
         }
         try Task.checkCancellation()
         do {
+            if invalidatingPreviewCache { try previewCache.clear() }
             try store.apply(saving: envelopes, deleting: ids)
         } catch {
             lockOnIntegrityFailure(error)
@@ -136,12 +139,44 @@ public actor VaultSession {
         }
     }
 
+    public func cachedWebsitePreview(url: String, recordID: UUID, content: String, now: Date, access session: VaultAccess) throws -> CachedWebsitePreview? {
+        let key = try authorizedKey(for: session)
+        try validatePreviewSource(url: url, recordID: recordID, content: content, access: session)
+        return try previewCache.lookup(url, now: now, key: key)
+    }
+
+    public func cacheWebsitePreview(_ preview: CachedWebsitePreview, recordID: UUID, content: String, now: Date, access session: VaultAccess) throws {
+        let key = try authorizedKey(for: session)
+        try validatePreviewSource(url: preview.url, recordID: recordID, content: content, access: session)
+        try previewCache.store(preview, now: now, key: key)
+    }
+
+    public func clearWebsitePreviewCache(access session: VaultAccess) throws {
+        _ = try authorizedKey(for: session)
+        try Task.checkCancellation()
+        try previewCache.clear()
+    }
+
+    private func validatePreviewSource(url: String, recordID: UUID, content: String, access session: VaultAccess) throws {
+        try Task.checkCancellation()
+        guard let record = try record(id: recordID, access: session) else { throw WebsitePreviewCacheFailure.ineligibleRecord }
+        let body: String
+        switch record.payload {
+        case .history(let item): body = item.text
+        case .snippet(let snippet) where !snippet.isSensitive: body = snippet.body
+        default: throw WebsitePreviewCacheFailure.ineligibleRecord
+        }
+        guard body.utf8.elementsEqual(content.utf8),
+              case .webLink(let link) = TextContentPreview.classify(body),
+              link.url.absoluteString.utf8.elementsEqual(url.utf8) else { throw WebsitePreviewCacheFailure.ineligibleRecord }
+    }
+
     public func checkpoint() throws { try store.checkpoint() }
     public func close() throws { lock(); try store.close() }
 
     /// Read/plan/commit executes in one actor turn, so concurrent captures and edits
     /// cannot replace each other's records or cross a completed lock transition.
-    public func update(access session: VaultAccess, transform: @Sendable ([VaultRecord], Int) throws -> [VaultRecord]) throws -> [VaultRecord] {
+    public func update(access session: VaultAccess, invalidatingPreviewCache: Bool = false, transform: @Sendable ([VaultRecord], Int) throws -> [VaultRecord]) throws -> [VaultRecord] {
         let current = try records(access: session)
         guard let verification = try store.record(id: store.header.verificationID) else { throw VaultError.corruptDatabase }
         let next = try transform(current, store.payloadBudget - verification.sealedData.count)
@@ -154,7 +189,7 @@ public actor VaultSession {
             guard let old = previous[record.id] else { return true }
             return try RecordCodec.encode(old) != RecordCodec.encode(record)
         }
-        try apply(saving: changed, deleting: removed, access: session)
+        try apply(saving: changed, deleting: removed, access: session, invalidatingPreviewCache: invalidatingPreviewCache)
         return next
     }
 

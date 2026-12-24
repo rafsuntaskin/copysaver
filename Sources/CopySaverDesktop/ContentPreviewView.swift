@@ -52,6 +52,7 @@ struct ContentPreviewView: View {
     var loadWebsitePreview: () -> Void = {}
     var cancelWebsitePreview: () -> Void = {}
     var retryWebsitePreview: () -> Void = {}
+    var clearWebsitePreviewCache: () -> Void = {}
     let copy: @MainActor (String, @escaping @MainActor () -> Void) -> Void
     @State private var showOriginal = false
     @State private var openFailed = false
@@ -147,6 +148,10 @@ struct ContentPreviewView: View {
                     case .unavailable:
                         Button("Retry preview", action: retryWebsitePreview).buttonStyle(.borderless).font(.system(size: 11))
                             .help("The website may block previews or be unavailable")
+                    case .cacheUnavailable:
+                        Text("Preview cache unavailable").font(.system(size: 11)).foregroundStyle(.secondary)
+                        Button("Clear preview cache", action: clearWebsitePreviewCache).buttonStyle(.borderless).font(.system(size: 11))
+                            .help("Removes cached website previews. Saved text is kept.")
                     case .idle:
                         Button("Load preview", action: loadWebsitePreview).buttonStyle(.borderless).font(.system(size: 11))
                     }

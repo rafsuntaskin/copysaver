@@ -14,7 +14,7 @@ public enum LibrarySection: String, CaseIterable, Identifiable, Sendable {
 
 public enum DesktopPhase: Equatable, Sendable { case loading, needsSetup, locked, unlocking, locking, unlocked, failed }
 enum WebsitePreviewState: Equatable {
-    case idle, loading, loaded(WebsitePreview), unavailable
+    case idle, loading, loaded(WebsitePreview), unavailable, cacheUnavailable
 }
 
 public enum VaultSuspensionReason: Hashable, Sendable { case sleep, sessionInactive, displaySleep }
@@ -89,6 +89,7 @@ public enum VaultSuspensionReason: Hashable, Sendable { case sleep, sessionInact
 
     private(set) var websitePreviewState: WebsitePreviewState = .idle
     @ObservationIgnored private let websitePreviewLoader: any WebsitePreviewLoading
+    @ObservationIgnored private let previewClock: @Sendable () -> Date
     @ObservationIgnored private var websiteOperation: Task<Void, Never>?
     @ObservationIgnored private var websiteTimeout: Task<Void, Never>?
     @ObservationIgnored private var websiteRequest: (id: UUID, body: String)?
@@ -122,28 +123,41 @@ public enum VaultSuspensionReason: Hashable, Sendable { case sleep, sessionInact
         guard phase == .unlocked, !isPreview, !isBusy, !isFocusPresented, presentationActive,
               websitePreviewsEnabled, let record = selectedRecord, !record.isSensitive,
               case .webLink(let link) = preview(for: record), HTTPWebsitePreviewLoader.supports(link.url),
-              websitePreviewState == .idle || retry && websitePreviewState == .unavailable else { return nil }
+              websitePreviewState == .idle || retry && websitePreviewState == .unavailable,
+              let service else { return nil }
         cancelWebsitePreview()
         let request = UUID()
         websiteGeneration = request
         websiteRequest = (record.id, record.content)
         websitePreviewState = .loading
         let vaultGeneration = generation
-        websiteOperation = Task { [weak self, websitePreviewLoader] in
+        websiteOperation = Task { [weak self, websitePreviewLoader, previewClock] in
             do {
-                let result = try await websitePreviewLoader.load(link.url)
-                guard !Task.isCancelled, let self, self.generation == vaultGeneration,
-                      self.websiteGeneration == request, self.phase == .unlocked,
-                      self.presentationActive, self.websitePreviewsEnabled,
-                      self.selectedID == record.id,
-                      let current = self.records.first(where: { $0.id == record.id }), !current.isSensitive,
-                      current.content.utf8.elementsEqual(record.content.utf8) else { return }
+                let cached = try await service.cachedWebsitePreview(url: link.url.absoluteString, recordID: record.id, content: record.content, now: previewClock())
+                guard let self, self.admitWebsitePreviewStep(record: record, request: request, vaultGeneration: vaultGeneration) else { return }
+                let result: WebsitePreview
+                let wasCached: Bool
+                if let cached, cached.url.utf8.elementsEqual(link.url.absoluteString.utf8), cached.isFresh(at: previewClock()) {
+                    result = WebsitePreview(title: cached.title, summary: cached.summary, image: cached.image, host: cached.host, cacheLifetime: cached.lifetime)
+                    wasCached = true
+                } else {
+                    result = try await websitePreviewLoader.load(link.url)
+                    wasCached = false
+                }
+                guard self.admitWebsitePreviewStep(record: record, request: request, vaultGeneration: vaultGeneration) else { return }
+                if !wasCached && result.cacheLifetime > 0 {
+                    let now = previewClock()
+                    let cached = try CachedWebsitePreview(url: link.url.absoluteString, title: result.title, summary: result.summary, image: result.image, host: result.host, fetchedAt: now, lifetime: result.cacheLifetime)
+                    try await service.cacheWebsitePreview(cached, recordID: record.id, content: record.content, now: now)
+                    guard self.admitWebsitePreviewStep(record: record, request: request, vaultGeneration: vaultGeneration) else { return }
+                }
                 self.websiteTimeout?.cancel()
                 self.websitePreviewState = .loaded(result)
             } catch {
                 guard !Task.isCancelled, let self, self.websiteGeneration == request else { return }
                 self.websiteTimeout?.cancel()
-                self.websitePreviewState = .unavailable
+                if Self.isIntegrityFailure(error) { self.lock(); self.errorMessage = Self.message(for: error); return }
+                self.websitePreviewState = error is WebsitePreviewCacheFailure ? .cacheUnavailable : .unavailable
             }
         }
         websiteTimeout = Task { [weak self] in
@@ -153,6 +167,25 @@ public enum VaultSuspensionReason: Hashable, Sendable { case sleep, sessionInact
             self.websitePreviewState = .unavailable
         }
         return websiteOperation
+    }
+
+    private func admitWebsitePreviewStep(record: VaultRecord, request: UUID, vaultGeneration: UUID) -> Bool {
+        guard !Task.isCancelled, generation == vaultGeneration, websiteGeneration == request,
+              phase == .unlocked, !isFocusPresented, !isCreatingSnippet, presentationActive, websitePreviewsEnabled,
+              selectedID == record.id, let current = records.first(where: { $0.id == record.id }),
+              !current.isSensitive, current.content.utf8.elementsEqual(record.content.utf8) else {
+            if websiteGeneration == request { cancelWebsitePreview() }
+            return false
+        }
+        return true
+    }
+
+    func clearWebsitePreviewCache() {
+        guard !isPreview, !isBusy, phase == .unlocked, let service else { return }
+        cancelWebsitePreview()
+        run(fallback: .unlocked, work: { try await service.clearWebsitePreviewCache() }) { [weak self] _ in
+            self?.notice = "Website preview cache cleared. Saved text kept."
+        }
     }
 
     func cancelWebsitePreview(for recordID: UUID) {
@@ -186,8 +219,9 @@ public enum VaultSuspensionReason: Hashable, Sendable { case sleep, sessionInact
         await operation?.value
     }
 
-    public init(service: (any DesktopVaultAccess)?, clipboard: (any ClipboardOutput)?, preview: Bool = false, automaticallyOpensVault: Bool = false, websitePreviewLoader: any WebsitePreviewLoading = HTTPWebsitePreviewLoader()) {
+    public init(service: (any DesktopVaultAccess)?, clipboard: (any ClipboardOutput)?, preview: Bool = false, automaticallyOpensVault: Bool = false, websitePreviewLoader: any WebsitePreviewLoading = HTTPWebsitePreviewLoader(), previewClock: @escaping @Sendable () -> Date = { Date() }) {
         self.websitePreviewLoader = websitePreviewLoader
+        self.previewClock = previewClock
         self.service = preview ? nil : service
         self.clipboard = preview ? nil : clipboard
         self.isPreview = preview
