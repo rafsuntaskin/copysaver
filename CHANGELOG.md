@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.7 Beta 1 (10) · release preparation · December 25, 2026
+## 0.1.7 Beta 1 (10) · community beta · December 25, 2026
 
 - Show actual capture availability in the menu bar with green power, amber pause, orange attention and gray stopped indicators, including generic tooltip and VoiceOver labels.
 - Reuse encrypted website titles, descriptions and thumbnails for up to three days. Respect shorter/no-storage site directives; add clear-cache controls that retain saved text.
@@ -8,7 +8,7 @@
 - Keep community identity, Keychain namespace, existing pause choices and encrypted record/settings formats. The optional preview cache uses the existing vault key; no protected-library migration is introduced.
 - Document malicious-link privacy and security boundaries: previews do not execute page scripts or establish that a site is safe.
 
-Prepared for `v0.1.7-beta.1`; review, main promotion and publication are tracked separately. This remains an ad-hoc community beta without Apple notarization; independent native acceptance gates remain pending.
+Published as [v0.1.7-beta.1](https://github.com/rafsuntaskin/copysaver/releases/tag/v0.1.7-beta.1) from main source `709f029113c238b2c2a55914785c3f6129bd6d08`. This remains an ad-hoc community beta without Apple notarization; independent native acceptance gates remain pending.
 
 ## 0.1.6 Beta 1 (9) · community beta · December 20, 2026
 
