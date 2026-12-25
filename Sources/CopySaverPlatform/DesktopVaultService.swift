@@ -17,10 +17,17 @@ public protocol DesktopVaultAccess: Sendable {
     func markCopied(_ id: UUID, date: Date) async throws -> [VaultRecord]
     func reset() async throws
     func requestAutomaticAccess() async throws
+    func cachedWebsitePreview(url: String, recordID: UUID, content: String, now: Date) async throws -> CachedWebsitePreview?
+    func cacheWebsitePreview(_ preview: CachedWebsitePreview, recordID: UUID, content: String, now: Date) async throws
+    func clearWebsitePreviewCache() async throws
 }
 
 public extension DesktopVaultAccess {
     func requestAutomaticAccess() async throws {}
+    // Existing test adapters can opt out of persistence; the production service implements all three.
+    func cachedWebsitePreview(url: String, recordID: UUID, content: String, now: Date) async throws -> CachedWebsitePreview? { nil }
+    func cacheWebsitePreview(_ preview: CachedWebsitePreview, recordID: UUID, content: String, now: Date) async throws {}
+    func clearWebsitePreviewCache() async throws {}
     func capture(_ sample: ClipboardSample) async throws -> [VaultRecord] { throw VaultError.storageFailure }
     func updateSettings(_ settings: VaultSettings, confirmed: Bool) async throws -> [VaultRecord] { throw VaultError.storageFailure }
     func cleanup(now: Date) async throws -> [VaultRecord] { throw VaultError.storageFailure }
@@ -107,7 +114,8 @@ public actor DesktopVaultService: DesktopVaultAccess {
     public func save(_ record: VaultRecord) async throws -> [VaultRecord] {
         guard !resetting, let vault, let access else { throw VaultError.locked }
         let request = generation
-        let records = try await vault.update(access: access) { current, budget in
+        let sensitive: Bool = if case .snippet(let value) = record.payload { value.isSensitive } else { false }
+        let records = try await vault.update(access: access, invalidatingPreviewCache: sensitive) { current, budget in
             var next = current.filter { $0.id != record.id }
             next.append(record)
             return try HistoryPolicy.fit(next, settings: HistoryPolicy.settings(in: next), budget: budget, protecting: record.id)
@@ -119,7 +127,7 @@ public actor DesktopVaultService: DesktopVaultAccess {
     public func delete(_ id: UUID) async throws -> [VaultRecord] {
         guard !resetting, let vault, let access else { throw VaultError.locked }
         let request = generation
-        try await vault.apply(saving: [], deleting: [id], access: access)
+        try await vault.apply(saving: [], deleting: [id], access: access, invalidatingPreviewCache: true)
         let records = try await vault.records(access: access)
         guard generation == request else { throw VaultError.staleSession }
         return records
@@ -166,7 +174,7 @@ public actor DesktopVaultService: DesktopVaultAccess {
     }
 
     public func clearHistory() async throws -> [VaultRecord] {
-        try await mutate { records, _ in records.filter { if case .history = $0.payload { return false }; return true } }
+        try await mutate(invalidatingPreviewCache: true) { records, _ in records.filter { if case .history = $0.payload { return false }; return true } }
     }
 
     public func markCopied(_ id: UUID, date: Date) async throws -> [VaultRecord] {
@@ -174,6 +182,28 @@ public actor DesktopVaultService: DesktopVaultAccess {
             let next = try records.map { $0.id == id ? try $0.markingCopied(at: date) : $0 }
             return try HistoryPolicy.fit(next, settings: HistoryPolicy.settings(in: records), budget: budget, protecting: id)
         }
+    }
+
+    public func cachedWebsitePreview(url: String, recordID: UUID, content: String, now: Date) async throws -> CachedWebsitePreview? {
+        guard !resetting, let vault, let access else { throw VaultError.locked }
+        let request = generation
+        let cached = try await vault.cachedWebsitePreview(url: url, recordID: recordID, content: content, now: now, access: access)
+        guard generation == request else { throw VaultError.staleSession }
+        return cached
+    }
+
+    public func cacheWebsitePreview(_ preview: CachedWebsitePreview, recordID: UUID, content: String, now: Date) async throws {
+        guard !resetting, let vault, let access else { throw VaultError.locked }
+        let request = generation
+        try await vault.cacheWebsitePreview(preview, recordID: recordID, content: content, now: now, access: access)
+        guard generation == request else { throw VaultError.staleSession }
+    }
+
+    public func clearWebsitePreviewCache() async throws {
+        guard !resetting, let vault, let access else { throw VaultError.locked }
+        let request = generation
+        try await vault.clearWebsitePreviewCache(access: access)
+        guard generation == request else { throw VaultError.staleSession }
     }
 
     public func reset() async throws {
@@ -186,10 +216,11 @@ public actor DesktopVaultService: DesktopVaultAccess {
         do { try await keys.authenticateSensitiveAccess(for: vault.vaultID) }
         catch KeychainFailure.missingKey { /* Explicitly confirmed missing-key recovery. */ }
         guard generation == request, !Task.isCancelled else { throw VaultError.staleSession }
+        if let access { try await vault.clearWebsitePreviewCache(access: access) }
         access = nil
         try await vault.close()
         guard generation == request, !Task.isCancelled else { throw VaultError.staleSession }
-        for suffix in ["-wal", "-shm", ""] {
+        for suffix in ["-wal", "-shm", ".website-previews.cache", ""] {
             let file = URL(filePath: url.path + suffix)
             if FileManager.default.fileExists(atPath: file.path) {
                 do { try FileManager.default.removeItem(at: file) } catch { throw VaultError.storageFailure }
@@ -200,10 +231,10 @@ public actor DesktopVaultService: DesktopVaultAccess {
         generation = UUID()
     }
 
-    private func mutate(_ transform: @escaping @Sendable ([VaultRecord], Int) throws -> [VaultRecord]) async throws -> [VaultRecord] {
+    private func mutate(invalidatingPreviewCache: Bool = false, _ transform: @escaping @Sendable ([VaultRecord], Int) throws -> [VaultRecord]) async throws -> [VaultRecord] {
         guard !resetting, let vault, let access else { throw VaultError.locked }
         let request = generation
-        let records = try await vault.update(access: access, transform: transform)
+        let records = try await vault.update(access: access, invalidatingPreviewCache: invalidatingPreviewCache, transform: transform)
         guard generation == request else { throw VaultError.staleSession }
         return records
     }

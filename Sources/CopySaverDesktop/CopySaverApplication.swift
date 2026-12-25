@@ -286,8 +286,8 @@ public enum CopySaverApplication {
         windowEntry.submenu = windowMenu
         main.addItem(windowEntry)
         NSApp.mainMenu = main
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.button?.image = NSImage(systemSymbolName: "clipboard", accessibilityDescription: "CopySaver")
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        if let button = item.button { MenuBarStatusHostingView.install(on: button, model: model) }
         let menu = NSMenu()
         for (title, action) in [("Open Focus Mode", #selector(toggleFocus)), ("Open Library", #selector(openLibrary)), (model.lockActionTitle, #selector(lockVault)), ("Quit CopySaver", #selector(quit))] {
             let entry = NSMenuItem(title: title, action: action, keyEquivalent: title == "Quit CopySaver" ? "q" : "")
