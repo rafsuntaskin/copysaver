@@ -55,6 +55,7 @@ public enum VaultSuspensionReason: Hashable, Sendable { case sleep, sessionInact
     public var onOpenLibrary: (() -> Void)?
     public var onOpenFocus: (() -> Void)?
     public var onDismissFocus: (() -> Void)?
+    public var onFocusCopyFeedback: (() -> Void)?
     public var shortcutDescription = "⌥⌘V"
     public var shortcutMessage: String?
     public var recordingShortcut = false
@@ -650,12 +651,20 @@ public enum VaultSuspensionReason: Hashable, Sendable { case sleep, sessionInact
         #endif
     }
 
+    public func copyFocusRecord(_ id: UUID) {
+        guard isFocusPresented, phase == .unlocked, !isBusy, !isPreview, !reviewingCleanup,
+              items(query: focusQuery).contains(where: { $0.id == id }), selectRecord(id) else { return }
+        copySelection(dismissFocus: true)
+    }
+
     public func copySelection(dismissFocus: Bool = false, selectedText: String? = nil) {
-        guard canCopy, let service, let record = selectedRecord, selectedText == nil || !record.isSensitive else { return }
+        guard canCopy, let service, let record = selectedRecord, selectedText == nil || !record.isSensitive,
+              !dismissFocus || isFocusPresented else { return }
         if record.isSensitive { concealSensitiveContent() }
         let presentation = sensitivePresentation
         let request = generation
         let authenticate = requiresSensitiveAuthentication
+        let focusRequest = focusActivation
         operation?.cancel(); isBusy = true; notice = nil; errorMessage = nil
         operation = Task { [weak self] in
             var copied = false
@@ -663,6 +672,7 @@ public enum VaultSuspensionReason: Hashable, Sendable { case sleep, sessionInact
                 if record.isSensitive && authenticate { try await service.authenticateSensitiveAccess() }
                 guard let self, self.generation == request, !Task.isCancelled,
                       self.selectedRecord?.id == record.id, let clipboard = self.clipboard,
+                      !dismissFocus || (self.isFocusPresented && self.focusActivation == focusRequest),
                       !record.isSensitive || (self.presentationActive && self.sensitivePresentation == presentation) else {
                     if let self, self.generation == request { self.isBusy = false }; return
                 }
@@ -673,7 +683,10 @@ public enum VaultSuspensionReason: Hashable, Sendable { case sleep, sessionInact
                 self.records = updated
                 self.isBusy = false
                 self.notice = "Copied"
-                if dismissFocus { self.onDismissFocus?() }
+                if dismissFocus && self.isFocusPresented && self.focusActivation == focusRequest {
+                    self.onDismissFocus?()
+                    self.onFocusCopyFeedback?()
+                }
             } catch {
                 guard let self, self.generation == request, !Task.isCancelled else { return }
                 self.isBusy = false

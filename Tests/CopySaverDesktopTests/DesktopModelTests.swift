@@ -19,12 +19,16 @@ private actor TestVault: DesktopVaultAccess {
     var authenticationFailure: KeychainFailure?
     let authenticationGate: TestGate?
     let unlockGate: TestGate?
-    init(records: [VaultRecord] = [], exists: Bool = true, authenticationFailure: KeychainFailure? = nil, authenticationGate: TestGate? = nil, unlockGate: TestGate? = nil) {
+    let copyMetadataGate: TestGate?
+    let copyMetadataFailure: VaultError?
+    init(records: [VaultRecord] = [], exists: Bool = true, authenticationFailure: KeychainFailure? = nil, authenticationGate: TestGate? = nil, unlockGate: TestGate? = nil, copyMetadataGate: TestGate? = nil, copyMetadataFailure: VaultError? = nil) {
         self.records = records
         self.exists = exists
         self.authenticationFailure = authenticationFailure
         self.authenticationGate = authenticationGate
         self.unlockGate = unlockGate
+        self.copyMetadataGate = copyMetadataGate
+        self.copyMetadataFailure = copyMetadataFailure
     }
     func failAuthentication(_ failure: KeychainFailure) { authenticationFailure = failure }
     func prepare() -> Bool { prepareCalls += 1; return exists }
@@ -38,7 +42,12 @@ private actor TestVault: DesktopVaultAccess {
     }
     func lock() {}
     func save(_ record: VaultRecord) -> [VaultRecord] { records.removeAll { $0.id == record.id }; records.append(record); return records }
-    func markCopied(_ id: UUID, date: Date) throws -> [VaultRecord] { records = try records.map { $0.id == id ? try $0.markingCopied(at: date) : $0 }; return records }
+    func markCopied(_ id: UUID, date: Date) async throws -> [VaultRecord] {
+        await copyMetadataGate?.wait()
+        if let copyMetadataFailure { throw copyMetadataFailure }
+        records = try records.map { $0.id == id ? try $0.markingCopied(at: date) : $0 }
+        return records
+    }
     func delete(_ id: UUID) -> [VaultRecord] { records.removeAll { $0.id == id }; return records }
     func authenticateSensitiveAccess() async throws {
         authenticationCalls += 1
@@ -637,13 +646,19 @@ func nearBudgetVaultBenchmark() async throws {
     let clipboard = TestClipboard()
     let model = DesktopModel(service: TestVault(records: [record]), clipboard: clipboard)
     model.start(); await model.finishPendingOperations(); await model.unlock()?.value
-    var dismissals = 0
-    model.onDismissFocus = { dismissals += 1 }
+    model.isFocusPresented = true
+    var events: [String] = []
+    model.onDismissFocus = { events.append("dismiss") }
+    model.onFocusCopyFeedback = {
+        #expect(clipboard.copies == 1)
+        #expect(model.notice == "Copied")
+        events.append("feedback")
+    }
     model.copySelection(dismissFocus: true); await model.finishPendingOperations()
-    #expect(dismissals == 1 && clipboard.copies == 1)
+    #expect(events == ["dismiss", "feedback"] && clipboard.copies == 1)
     clipboard.shouldFail = true
     model.copySelection(dismissFocus: true); await model.finishPendingOperations()
-    #expect(dismissals == 1 && model.notice == nil)
+    #expect(events == ["dismiss", "feedback"] && model.notice == nil)
 }
 
 @MainActor @Test func draftNavigationPreservesExactEditsSelectionAndLatestCopyMetadata() async throws {
@@ -844,4 +859,138 @@ func unifiedCaptureWriteFailurePreservesSettingsAndStopsAdmission(enabled: Bool)
     model.toggleCapturePause(); await model.finishPendingOperations()
     #expect(model.phase == .locked && model.records.isEmpty)
     #expect(await vault.records == [try VaultRecord(.settings(settings))])
+}
+
+
+@MainActor @Test(arguments: [false, true])
+func focusRowActivationCopiesClickedRecordAndCloses(sensitive: Bool) async throws {
+    let now = Date(timeIntervalSince1970: 1_700_000_000)
+    let first = try VaultRecord(.snippet(Snippet(name: "Alpha", body: "Synthetic first", createdAt: now, updatedAt: now)))
+    let clicked = try VaultRecord(.snippet(Snippet(name: "Bravo", body: "  Synthetic café 日本語\n", isSensitive: sensitive, createdAt: now, updatedAt: now)))
+    let vault = TestVault(records: [first, clicked])
+    let clipboard = TestClipboard()
+    let model = DesktopModel(service: vault, clipboard: clipboard, automaticallyOpensVault: true)
+    model.section = .snippets
+    model.start(); await model.finishPendingOperations()
+    model.isFocusPresented = true
+    model.selectedID = first.id
+    var dismissals = 0
+    var confirmations = 0
+    model.onDismissFocus = { dismissals += 1; model.isFocusPresented = false }
+    model.onFocusCopyFeedback = { confirmations += 1 }
+    model.moveSelection(1, query: "")
+    #expect(model.selectedID == clicked.id && clipboard.copies == 0 && dismissals == 0)
+    model.selectedID = first.id
+    model.copyFocusRecord(clicked.id)
+    // Repeated activation while the copy is pending cannot replace or duplicate it.
+    model.copyFocusRecord(first.id)
+    await model.finishPendingOperations()
+    #expect(clipboard.copies == 1 && clipboard.lastText == clicked.content)
+    #expect(model.selectedID == clicked.id && dismissals == 1 && confirmations == 1)
+    #expect(!model.isFocusPresented && model.revealedID == nil)
+    #expect(await vault.authenticationCalls == 0)
+}
+
+@MainActor @Test func focusRowActivationRejectsStaleFilteredAndCancelledDraftSelections() async throws {
+    let now = Date(timeIntervalSince1970: 1_700_000_000)
+    let a = try VaultRecord(.snippet(Snippet(name: "Alpha", body: "Synthetic first", createdAt: now, updatedAt: now)))
+    let b = try VaultRecord(.snippet(Snippet(name: "Bravo", body: "Synthetic second", createdAt: now, updatedAt: now)))
+    let clipboard = TestClipboard()
+    let model = DesktopModel(service: TestVault(records: [a, b]), clipboard: clipboard, automaticallyOpensVault: true)
+    model.section = .snippets
+    model.start(); await model.finishPendingOperations()
+    model.isFocusPresented = true
+    model.selectedID = a.id
+    model.copyFocusRecord(UUID())
+    model.focusQuery = "Alpha"
+    model.copyFocusRecord(b.id)
+    #expect(model.selectedID == a.id && clipboard.copies == 0)
+    model.focusQuery = ""
+    model.editSelection(); await model.finishPendingOperations()
+    model.draftBody = "Synthetic unsaved edit"
+    model.onConfirmDiscardDraft = { false }
+    model.copyFocusRecord(b.id); await model.finishPendingOperations()
+    #expect(model.selectedID == a.id && model.hasDirtyDraft && clipboard.copies == 0)
+}
+
+@MainActor @Test(arguments: [false, true])
+func focusCopyFailureKeepsPanelAndSuppressesConfirmation(authenticationFails: Bool) async throws {
+    let record = try sensitiveRecord()
+    let vault = TestVault(records: [record], authenticationFailure: authenticationFails ? .cancelled : nil)
+    let clipboard = TestClipboard()
+    clipboard.shouldFail = !authenticationFails
+    let model = DesktopModel(service: vault, clipboard: clipboard)
+    model.section = .snippets
+    model.start(); await model.finishPendingOperations(); await model.unlock()?.value
+    model.isFocusPresented = true
+    var callbacks = 0
+    model.onDismissFocus = { callbacks += 1 }
+    model.onFocusCopyFeedback = { callbacks += 1 }
+    model.copyFocusRecord(record.id); await model.finishPendingOperations()
+    #expect(clipboard.copies == 0 && callbacks == 0 && model.isFocusPresented && model.notice == nil)
+    #expect(model.errorMessage == (authenticationFails ? nil : "Copy failed. Please try again."))
+}
+
+@MainActor @Test(arguments: ["dismiss", "reopen", "lock", "deactivate"])
+func focusCopyCannotCompleteAcrossPresentationBoundary(boundary: String) async throws {
+    let record = try sensitiveRecord()
+    let gate = TestGate()
+    let vault = TestVault(records: [record], authenticationGate: gate)
+    let clipboard = TestClipboard()
+    let model = DesktopModel(service: vault, clipboard: clipboard)
+    model.section = .snippets
+    model.start(); await model.finishPendingOperations(); await model.unlock()?.value
+    model.isFocusPresented = true
+    var callbacks = 0
+    model.onDismissFocus = { callbacks += 1 }
+    model.onFocusCopyFeedback = { callbacks += 1 }
+    model.copyFocusRecord(record.id)
+    try await gate.waitUntilRequested()
+    switch boundary {
+    case "dismiss": model.isFocusPresented = false
+    case "reopen": model.focusActivation = UUID()
+    case "lock": model.lock()
+    default: model.setPresentationActive(false); model.setPresentationActive(true)
+    }
+    await gate.release(); await model.finishPendingOperations()
+    #expect(clipboard.copies == 0 && callbacks == 0 && model.notice == nil)
+}
+
+
+@MainActor @Test(arguments: [false, true])
+func focusCopyWaitsForMetadataAndCannotCloseReopenedPanel(reopen: Bool) async throws {
+    let record = try sensitiveRecord()
+    let gate = TestGate()
+    let vault = TestVault(records: [record], copyMetadataGate: gate)
+    let clipboard = TestClipboard()
+    let model = DesktopModel(service: vault, clipboard: clipboard, automaticallyOpensVault: true)
+    model.section = .snippets
+    model.start(); await model.finishPendingOperations()
+    model.isFocusPresented = true
+    var callbacks = 0
+    model.onDismissFocus = { callbacks += 1 }
+    model.onFocusCopyFeedback = { callbacks += 1 }
+    model.copyFocusRecord(record.id)
+    try await gate.waitUntilRequested()
+    #expect(clipboard.copies == 1 && callbacks == 0 && model.notice == nil)
+    if reopen { model.focusActivation = UUID() }
+    await gate.release(); await model.finishPendingOperations()
+    #expect(callbacks == (reopen ? 0 : 2))
+}
+
+@MainActor @Test func focusCopyMetadataFailureKeepsWarningVisibleWithoutSuccessPopup() async throws {
+    let record = try sensitiveRecord()
+    let vault = TestVault(records: [record], copyMetadataFailure: .storageFailure)
+    let clipboard = TestClipboard()
+    let model = DesktopModel(service: vault, clipboard: clipboard, automaticallyOpensVault: true)
+    model.section = .snippets
+    model.start(); await model.finishPendingOperations()
+    model.isFocusPresented = true
+    var callbacks = 0
+    model.onDismissFocus = { callbacks += 1 }
+    model.onFocusCopyFeedback = { callbacks += 1 }
+    model.copyFocusRecord(record.id); await model.finishPendingOperations()
+    #expect(clipboard.copies == 1 && callbacks == 0 && model.isFocusPresented)
+    #expect(model.notice == "Copied" && model.errorMessage == "Copied, but the last-copy time could not be saved.")
+    #expect(!model.storageWritable)
 }
