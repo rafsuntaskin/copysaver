@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.7 Beta 1 (10) · release preparation · December 25, 2026
+
+- Show actual capture availability in the menu bar with green power, amber pause, orange attention and gray stopped indicators, including generic tooltip and VoiceOver labels.
+- Reuse encrypted website titles, descriptions and thumbnails for up to three days. Respect shorter/no-storage site directives; add clear-cache controls that retain saved text.
+- Click a Focus result to copy and close, with a centered clipboard confirmation. Opening Focus from Library hides the Library window while preserving its state and draft.
+- Keep community identity, Keychain namespace, existing pause choices and encrypted record/settings formats. The optional preview cache uses the existing vault key; no protected-library migration is introduced.
+- Document malicious-link privacy and security boundaries: previews do not execute page scripts or establish that a site is safe.
+
+Prepared for `v0.1.7-beta.1`; review, main promotion and publication are tracked separately. This remains an ad-hoc community beta without Apple notarization; independent native acceptance gates remain pending.
+
 ## 0.1.6 Beta 1 (9) · community beta · December 20, 2026
 
 - Replace Disable/Enable History and the separate pause control with one Pause Capture / Resume Capture action across the menu bar, sidebar, settings and empty state.
