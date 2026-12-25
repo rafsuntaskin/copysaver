@@ -36,7 +36,11 @@ struct FocusView: View {
                     ScrollView {
                         LazyVStack(spacing: 2) {
                             ForEach(visible) { record in
-                                RecordRow(record: record, preview: model.preview(for: record), selected: record.id == model.selectedID, compact: true) { model.selectRecord(record.id) }.id(record.id)
+                                RecordRow(record: record, preview: model.preview(for: record), selected: record.id == model.selectedID, compact: true) { model.copyFocusRecord(record.id) }
+                                    .disabled(model.isBusy || model.isPreview || model.reviewingCleanup)
+                                    .help("Copy and close Focus")
+                                    .accessibilityHint("Copies this item and closes Focus")
+                                    .id(record.id)
                             }
                         }.padding(.horizontal, 10).padding(.bottom, 8)
                     }
@@ -161,7 +165,11 @@ struct LibraryPrivacySection: View {
             if model.settings != nil {
                 Toggle("Load website previews automatically", isOn: Binding(get: { model.websitePreviewsEnabled }, set: { model.setWebsitePreviewsEnabled($0) }))
                     .disabled(model.isBusy || model.isPreview)
-                Text("The selected non-sensitive link contacts its website and image host to load a title, description and image. These sites receive your IP and requested URL. Sensitive snippets are never fetched. Preview data stays in memory.").font(.system(size: 11)).foregroundStyle(.secondary)
+                Text("On a cache miss, the selected non-sensitive link contacts its website and image host. These sites receive your IP and requested URL. Sensitive snippets are never fetched. URLs, metadata and thumbnails are cached encrypted on this Mac for up to 3 days.").font(.system(size: 11)).foregroundStyle(.secondary)
+            }
+            if model.phase == .unlocked {
+                Button("Clear website preview cache") { model.clearWebsitePreviewCache() }.disabled(model.isBusy || model.isPreview)
+                Text("Clearing previews keeps your saved text. Expired previews are fetched again when selected. A preview is not a website safety check.").font(.system(size: 11)).foregroundStyle(.secondary)
             }
             Text("Portable encrypted backup is not available yet. Keep another copy of important information.").foregroundStyle(.secondary)
         }.fixedSize(horizontal: false, vertical: true)

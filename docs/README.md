@@ -12,6 +12,7 @@ Start with the page for your task. The archived planning log is not required rea
 | Current requirements, roadmap and acceptance gates | [Requirements](../spec.md) |
 | Report a vulnerability privately | [Security policy](../SECURITY.md) |
 | Understand encryption and persistence | [Vault format](vault-format.md) |
+| Understand website previews and their cache | [Preview caching, privacy and security](website-previews.md) |
 | Prepare a release | [Release procedure](RELEASING.md) and [acceptance checklist](release-checklist.md) |
 | Change the interface | [Product](PRODUCT.md), [design baseline](DESIGN.md) and [selected references](../designs/README.md) |
 | Run advanced protected-profile validation | [Signed Keychain operator guide](keychain-validation.md) |

@@ -146,7 +146,7 @@ func sidebarFocusOutlineFollowsKeyWindow() throws {
     }
 }
 
-@discardableResult @MainActor private func render<Content: View>(_ content: Content, scheme: ColorScheme, size: NSSize, to url: URL) throws -> Data {
+@discardableResult @MainActor func render<Content: View>(_ content: Content, scheme: ColorScheme, size: NSSize, to url: URL) throws -> Data {
     _ = NSApplication.shared
     let hosting = NSHostingView(rootView: content.environment(\.colorScheme, scheme).environment(\.copySaverWindowIsKey, true))
     let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: false)
@@ -310,4 +310,68 @@ func renderUnifiedCaptureControls() async throws {
         }
         model.lock(); await model.finishPendingOperations()
     }
+}
+
+
+@MainActor @Test(.enabled(if: ProcessInfo.processInfo.environment["COPY_SAVER_RENDER_UI"] == "1"))
+func renderFocusCopyFeedback() async throws {
+    let directory = URL(filePath: FileManager.default.currentDirectoryPath).appendingPathComponent(".build/ui-review")
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    for scheme in [ColorScheme.light, .dark] {
+        let name = scheme == .light ? "light" : "dark"
+        try render(CopyFeedbackView(), scheme: scheme, size: NSSize(width: 244, height: 48),
+                   to: directory.appendingPathComponent("copy-feedback-\(name).png"))
+    }
+    let previousApp = NSWorkspace.shared.frontmostApplication?.processIdentifier
+    let keyWindow = NSApp.keyWindow
+    let controller = CopyFeedbackController()
+    defer { controller.hide() }
+    controller.show(near: NSRect(x: 200, y: 200, width: 640, height: 520))
+    let panel = try #require(controller.panel)
+    #expect(panel.isVisible && !panel.canBecomeKey && !panel.canBecomeMain && panel.ignoresMouseEvents)
+    #expect(NSApp.keyWindow === keyWindow)
+    #expect(NSWorkspace.shared.frontmostApplication?.processIdentifier == previousApp)
+    // Offset Focus within each display to distinguish screen centering from
+    // positioning relative to the dismissed panel, including non-main displays.
+    #expect(!NSScreen.screens.isEmpty)
+    for screen in NSScreen.screens {
+        let focus = NSRect(x: screen.frame.midX - 100, y: screen.frame.midY - 100, width: 100, height: 100)
+        controller.show(near: focus)
+        #expect(abs(panel.frame.midX - screen.frame.midX) < 1)
+        #expect(abs(panel.frame.midY - screen.frame.midY) < 1)
+    }
+    controller.hide()
+    #expect(!panel.isVisible)
+    controller.show(near: NSRect(x: 200, y: 200, width: 640, height: 520))
+    #expect(controller.panel === panel && panel.isVisible)
+    try await Task.sleep(for: .milliseconds(1_800))
+    #expect(!panel.isVisible)
+}
+
+
+/// Exercises the real window handoff with the preview-only delegate. No vault,
+/// Keychain, clipboard monitor, global shortcut or menu/lifecycle installation.
+@MainActor @Test(.enabled(if: ProcessInfo.processInfo.environment["COPY_SAVER_RENDER_UI"] == "1"))
+func focusPresentationReplacesLibraryAndReopensSameWindow() throws {
+    _ = NSApplication.shared
+    let previousApp = NSWorkspace.shared.frontmostApplication
+    let existingWindows = Set(NSApp.windows.map(ObjectIdentifier.init))
+    let delegate = ApplicationDelegate(preview: true)
+    defer {
+        for window in NSApp.windows where !existingWindows.contains(ObjectIdentifier(window)) {
+            window.close()
+        }
+        if previousApp?.processIdentifier != ProcessInfo.processInfo.processIdentifier { previousApp?.activate() }
+    }
+    delegate.openLibrary()
+    let library = try #require(NSApp.windows.first { !existingWindows.contains(ObjectIdentifier($0)) && $0.title == "CopySaver" })
+    #expect(library.isVisible)
+    delegate.showFocus()
+    let focus = try #require(NSApp.windows.first { !existingWindows.contains(ObjectIdentifier($0)) && $0.title == "CopySaver Focus" })
+    #expect(focus.isVisible && !library.isVisible)
+    delegate.dismissFocus()
+    #expect(!focus.isVisible && !library.isVisible)
+    delegate.openLibrary()
+    #expect(library.isVisible && !focus.isVisible)
+    #expect(NSApp.windows.filter { !existingWindows.contains(ObjectIdentifier($0)) && $0.title == "CopySaver" }.count == 1)
 }

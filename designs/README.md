@@ -21,3 +21,7 @@ Follow [product](../docs/PRODUCT.md), [design](../docs/DESIGN.md) and [requireme
 The small/medium launcher widget uses generic labels and navigation only, never saved content, counts or vault/key access. Its system gallery discovery remains a native gate.
 
 Use the approved [Layered C icon source](icons/README.md). The unselected concept and generation prompts are in the [historical archive](../docs/archive/README.md).
+
+## Menu bar status
+
+The approved direction keeps a neutral clipboard with a smaller green power badge for Capture on, amber pause badge, orange attention badge and gray slashed stopped state. Both color and symbol distinguish states. The implementation uses native symbols and 8.5 pt badges; see the [status design contract](../docs/DESIGN.md#menu-bar-capture-status). Chat mockups are conceptual references, not bundled image assets or native validation evidence.

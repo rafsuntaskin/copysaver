@@ -30,7 +30,7 @@ Complete record payloads are encrypted before SQLite receives them. Search/class
 
 Actors and session/request generations reject work that outlives suspension, concealment or selection changes. Missing keys, corruption, storage failures and unsupported formats preserve the existing library and fail closed. Account/session compromise and a decryptable Keychain are outside the community at-rest guarantee. See the [security model](../spec.md#7-security-model).
 
-Only the parent app has outgoing website-preview permission. Preview requests use bounded ephemeral HTTP, never a web view or scripts. The widget has no clipboard, vault, key, shared-container or saved-content access. It emits generic navigation routes only. Global Focus access uses a hotkey; copying does not simulate paste or require Accessibility permission.
+Only the parent app has outgoing website-preview permission. Preview cache misses use bounded ephemeral HTTP, never a web view or scripts. Complete URL/metadata/thumbnail/time payloads live in a separate bounded encrypted cache under VaultSession, using the current key and a distinct authenticated vault/cache/version context. It reuses entries for up to 72 hours, obeys shorter/no-storage Cache-Control directives, and never persists raw HTML, cookies or credentials. See [preview privacy and security](website-previews.md). The widget has no clipboard, vault, key, shared-container or saved-content access. It emits generic navigation routes only. Global Focus access uses a hotkey; copying does not simulate paste or require Accessibility permission.
 
 ## Validation boundaries
 

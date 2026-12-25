@@ -26,13 +26,14 @@ public enum CopySaverApplication {
     override var canBecomeMain: Bool { false }
 }
 
-@MainActor private final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation, NSMenuDelegate {
+@MainActor final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation, NSMenuDelegate {
     private let model: DesktopModel
     private let clipboard: SystemClipboardOutput?
     private let monitor: ClipboardMonitor?
     private let shortcut = GlobalShortcut()
     private var library: NSWindow?
     private var panel: FocusPanel?
+    private let copyFeedback = CopyFeedbackController()
     private var statusItem: NSStatusItem?
     private var previousApp: NSRunningApplication?
     private var observers: [NSObjectProtocol] = []
@@ -72,6 +73,10 @@ public enum CopySaverApplication {
         model.onOpenLibrary = { [weak self] in self?.openLibrary() }
         model.onOpenFocus = { [weak self] in self?.toggleFocus() }
         model.onDismissFocus = { [weak self] in self?.dismissFocus() }
+        model.onFocusCopyFeedback = { [weak self] in
+            guard let self, let panel = self.panel else { return }
+            self.copyFeedback.show(near: panel.frame)
+        }
         model.onRecordShortcut = { [weak self] in self?.recordShortcut() }
         model.onRestoreShortcut = { [weak self] in self?.setShortcut(.standard) }
         model.onClearShortcut = { [weak self] in self?.clearShortcut() }
@@ -79,6 +84,7 @@ public enum CopySaverApplication {
         model.onRequestClipboardAccess = { [weak self] in self?.monitor?.requestAccess() }
         model.onConfirmDiscardDraft = { [weak self] in self?.confirmDiscardDraft() ?? false }
         model.onWillLock = { [weak self] in
+            self?.copyFeedback.hide()
             for window in [self?.library, self?.panel].compactMap({ $0 }) {
                 window.endEditing(for: nil)
                 if let editor = window.fieldEditor(false, for: nil) as? NSTextView {
@@ -143,7 +149,8 @@ public enum CopySaverApplication {
         return true
     }
 
-    @objc private func openLibrary() {
+    @objc func openLibrary() {
+        copyFeedback.hide()
         model.isFocusPresented = false
         panel?.orderOut(nil)
         if library == nil {
@@ -166,11 +173,14 @@ public enum CopySaverApplication {
         if panel?.isVisible == true { dismissFocus() } else { showFocus() }
     }
 
-    private func showFocus() {
+    func showFocus() {
+        copyFeedback.hide()
         cancelRecording()
         model.concealSensitiveContent()
         model.isFocusPresented = true
         previousApp = NSWorkspace.shared.frontmostApplication
+        // Focus replaces the Library presentation while keeping drafts/window state.
+        library?.orderOut(nil)
         if model.section != .snippets { model.section = .history }
         model.focusQuery = ""
         model.ensureSelection(query: "")
@@ -199,7 +209,7 @@ public enum CopySaverApplication {
         model.focusActivation = UUID()
     }
 
-    private func dismissFocus() {
+    func dismissFocus() {
         panel?.orderOut(nil)
         model.focusQuery = ""
         model.concealSensitiveContent()
@@ -276,8 +286,8 @@ public enum CopySaverApplication {
         windowEntry.submenu = windowMenu
         main.addItem(windowEntry)
         NSApp.mainMenu = main
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.button?.image = NSImage(systemSymbolName: "clipboard", accessibilityDescription: "CopySaver")
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        if let button = item.button { MenuBarStatusHostingView.install(on: button, model: model) }
         let menu = NSMenu()
         for (title, action) in [("Open Focus Mode", #selector(toggleFocus)), ("Open Library", #selector(openLibrary)), (model.lockActionTitle, #selector(lockVault)), ("Quit CopySaver", #selector(quit))] {
             let entry = NSMenuItem(title: title, action: action, keyEquivalent: title == "Quit CopySaver" ? "q" : "")

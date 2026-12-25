@@ -226,7 +226,8 @@ struct LibraryView: View {
                                        websiteState: model.websitePreviewState, websitePreviewsEnabled: model.websitePreviewsEnabled,
                                        automaticPreviewActive: windowIsKey && model.presentationActive && !model.isFocusPresented,
                                        loadWebsitePreview: { if model.selectedID == record.id { model.loadWebsitePreview() } }, cancelWebsitePreview: { model.cancelWebsitePreview(for: record.id) },
-                                       retryWebsitePreview: { if model.selectedID == record.id { model.loadWebsitePreview(retry: true) } }) { text, _ in
+                                       retryWebsitePreview: { if model.selectedID == record.id { model.loadWebsitePreview(retry: true) } },
+                                       clearWebsitePreviewCache: { model.clearWebsitePreviewCache() }) { text, _ in
                         model.copySelection(selectedText: text)
                     }.id(record.id)
                 }
